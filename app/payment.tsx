@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
-import { StyleSheet, View, Text, SafeAreaView, TouchableOpacity, ScrollView, StatusBar, TextInput, Image, Keyboard } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { StyleSheet, View, Text, SafeAreaView, TouchableOpacity, ScrollView, StatusBar, TextInput, Keyboard, Platform, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { WebView } from 'react-native-webview';
+import { locationState } from '../utils/locationState';
+import { cartState } from '../utils/cartState';
 
 interface DeliveryLocation {
   name: string;
@@ -26,7 +29,12 @@ export default function PaymentScreen() {
   const price = itemPrice ? decodeURIComponent(itemPrice as string) : '6,000 RWF';
 
   const [step, setStep] = useState<1 | 2>(1); // Step 1: Location Map, Step 2: Payment
-  const [selectedLocation, setSelectedLocation] = useState(LOCATIONS[0]);
+  
+  // Find location matching the global state
+  const initialLocName = locationState.get();
+  const initialLoc = LOCATIONS.find(loc => loc.name === initialLocName) || LOCATIONS[0];
+  const [selectedLocation, setSelectedLocation] = useState(initialLoc);
+  
   const [paymentMethod, setPaymentMethod] = useState<'momo' | 'card' | 'cash'>('momo');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [cardNumber, setCardNumber] = useState('');
@@ -35,31 +43,65 @@ export default function PaymentScreen() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isLocationSearched, setIsLocationSearched] = useState(false);
 
+  // Helper to calculate dynamic distance in km based on neighborhood name in Rwanda
+  const getDistanceKm = (locationName: string) => {
+    const name = locationName.toLowerCase();
+    if (name.includes('kiyovu')) return 0.8;
+    if (name.includes('kimihurura')) return 3.5;
+    if (name.includes('kicukiro')) return 6.2;
+    if (name.includes('nyarutarama')) return 7.8;
+    
+    // Hash function for custom searched locations to give realistic distances in Rwanda
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) {
+      hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    const minKm = 2.0;
+    const maxKm = 12.0;
+    const km = minKm + (Math.abs(hash) % Math.round((maxKm - minKm) * 10)) / 10;
+    return parseFloat(km.toFixed(1));
+  };
+
+  const distanceKm = getDistanceKm(selectedLocation.name);
+  const deliveryFee = Math.round(500 + distanceKm * 300); // 500 RWF base + 300 RWF per km
+  
+  const numericPrice = parseInt(price.replace(/[^0-9]/g, ''), 10) || 6000;
+  const totalRwf = numericPrice + deliveryFee;
+  const formattedTotal = `${totalRwf.toLocaleString()} RWF`;
+  const formattedFee = `${deliveryFee.toLocaleString()} RWF`;
+
+  // Sync selected location back to global state
+  const handleSelectLocation = (loc: DeliveryLocation) => {
+    setSelectedLocation(loc);
+    locationState.set(loc.name);
+  };
+
   const handleSearchLocation = () => {
     const query = searchQuery.trim().toLowerCase();
     if (!query) return;
 
     const matched = LOCATIONS.find(loc => loc.name.toLowerCase().includes(query));
     if (matched) {
-      setSelectedLocation(matched);
+      handleSelectLocation(matched);
     } else {
       const customLoc = {
         name: `${searchQuery.charAt(0).toUpperCase() + searchQuery.slice(1)}, Kigali`,
         coordinates: { top: '50%', left: '45%' }
       };
-      setSelectedLocation(customLoc);
+      handleSelectLocation(customLoc);
     }
     setIsLocationSearched(true);
     Keyboard.dismiss();
   };
 
   const handlePay = () => {
-    alert(`Payment of ${price} for ${name} successful!`);
+    cartState.clearCart();
     router.replace({
       pathname: '/tracking',
       params: {
         itemName: encodeURIComponent(name),
-        deliveryLocation: encodeURIComponent(selectedLocation.name)
+        deliveryLocation: encodeURIComponent(selectedLocation.name),
+        orderPrice: encodeURIComponent(formattedTotal)
       }
     });
   };
@@ -80,72 +122,149 @@ export default function PaymentScreen() {
       {step === 1 ? (
         // STEP 1: MAP OF RWANDA / KIGALI
         <View style={styles.mapContainer}>
-          <View style={styles.mapWrapper}>
-            {/* Search Neighborhood Input */}
-            {!isLocationSearched && (
-              <View style={styles.mapSearchContainer}>
-                <Ionicons name="search" size={18} color="#D31E00" style={styles.mapSearchIcon} />
-                <TextInput
-                  style={styles.mapSearchInput}
-                  placeholder="Enter neighborhood (e.g. Kiyovu)..."
-                  placeholderTextColor="#999"
-                  value={searchQuery}
-                  onChangeText={setSearchQuery}
-                  onSubmitEditing={handleSearchLocation}
-                  returnKeyType="search"
-                />
-                <TouchableOpacity onPress={handleSearchLocation} style={styles.mapSearchButton}>
-                  <Text style={styles.mapSearchButtonText}>Search</Text>
-                </TouchableOpacity>
-              </View>
-            )}
+          {/* Search Neighborhood Input - Now rendered as a clean block sibling outside/above the map to avoid native touch conflicts */}
+          {!isLocationSearched && (
+            <View style={styles.mapSearchContainerBlock}>
+              <Ionicons name="search" size={18} color="#D31E00" style={styles.mapSearchIcon} />
+              <TextInput
+                style={styles.mapSearchInput}
+                placeholder="Enter neighborhood (e.g. Kiyovu)..."
+                placeholderTextColor="#999"
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                onSubmitEditing={handleSearchLocation}
+                returnKeyType="search"
+              />
+              <TouchableOpacity onPress={handleSearchLocation} style={styles.mapSearchButton}>
+                <Text style={styles.mapSearchButtonText}>Search</Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
-            {/* High-fidelity Vector Map Image Mock representing Kigali, Rwanda */}
-            <Image 
-              source={{ uri: 'https://images.unsplash.com/photo-1524661135-423995f22d0b?w=800&q=80' }} // Beautiful textured abstract map background
-              style={styles.mapImage}
-            />
-            {/* Overlay Simulated Road Networks / Zones */}
-            <View style={styles.mapOverlay} />
+          <View style={styles.mapWrapper}>
+            {Platform.OS === 'web' ? (
+              /* Real, Interactive Google Map iframe for Web */
+              <View style={{ width: '100%', height: '100%', position: 'absolute' }}>
+                <iframe
+                  title="Google Maps"
+                  src={`https://maps.google.com/maps?q=${encodeURIComponent(selectedLocation.name + ', Rwanda')}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
+                  style={{ width: '100%', height: '100%', border: 'none' }}
+                  allowFullScreen
+                  loading="lazy"
+                />
+              </View>
+            ) : (
+              /* Real, Interactive Google Map WebView for Native Mobile */
+              <WebView
+                style={styles.mapImage}
+                source={{ uri: `https://maps.google.com/maps?q=${encodeURIComponent(selectedLocation.name + ', Rwanda')}&t=&z=15&ie=UTF8&iwloc=&output=embed` }}
+                javaScriptEnabled={true}
+                domStorageEnabled={true}
+                startInLoadingState={true}
+                renderLoading={() => (
+                  <View style={styles.webviewLoading}>
+                    <ActivityIndicator size="small" color="#D31E00" />
+                  </View>
+                )}
+              />
+            )}
             
-            {/* Interactive Location Pins */}
-            {LOCATIONS.map((loc) => {
-              const isSelected = selectedLocation.name === loc.name;
-              return (
-                <TouchableOpacity
-                  key={loc.name}
-                  style={[styles.pinWrapper, { top: loc.coordinates.top, left: loc.coordinates.left }]}
-                  onPress={() => setSelectedLocation(loc)}
-                >
-                  <Ionicons 
-                    name="location" 
-                    size={isSelected ? 40 : 28} 
-                    color={isSelected ? '#D31E00' : '#888'} 
-                  />
-                  {isSelected && (
-                    <View style={styles.pinLabel}>
-                      <Text style={styles.pinLabelText}>{loc.name.split(',')[0]}</Text>
-                    </View>
-                  )}
-                </TouchableOpacity>
-              );
-            })}
+            {/* Interactive Location Pins - Now touch-transparent on native mobile to allow seamless map panning */}
+            <View 
+              pointerEvents="none" 
+              style={{ ...StyleSheet.absoluteFillObject, zIndex: 10 }}
+            >
+              {LOCATIONS.map((loc) => {
+                const isSelected = selectedLocation.name === loc.name;
+                return (
+                  <View
+                    key={loc.name}
+                    style={[styles.pinWrapper, { top: loc.coordinates.top, left: loc.coordinates.left }]}
+                  >
+                    <Ionicons 
+                      name="location" 
+                      size={isSelected ? 40 : 28} 
+                      color={isSelected ? '#D31E00' : '#888'} 
+                    />
+                    {isSelected && (
+                      <View style={styles.pinLabel}>
+                        <Text style={styles.pinLabelText}>{loc.name.split(',')[0]}</Text>
+                      </View>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
           </View>
 
           {/* Location Details Panel */}
           <View style={styles.locationPanel}>
             <Text style={styles.panelTitle}>Delivery Address</Text>
+            
+            {/* Horizontal Neighborhood Selector Carousel */}
+            <View style={{ marginBottom: 15 }}>
+              <Text style={styles.neighborhoodLabel}>QUICK SELECT AREA</Text>
+              <ScrollView 
+                horizontal 
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.neighborhoodScroll}
+              >
+                {LOCATIONS.map((loc) => {
+                  const isSelected = selectedLocation.name === loc.name;
+                  return (
+                    <TouchableOpacity
+                      key={loc.name}
+                      style={[
+                        styles.neighborhoodPill,
+                        isSelected && styles.neighborhoodPillSelected
+                      ]}
+                      onPress={() => handleSelectLocation(loc)}
+                      activeOpacity={0.7}
+                    >
+                      <Ionicons 
+                        name={isSelected ? "checkmark-circle" : "location-outline"} 
+                        size={16} 
+                        color={isSelected ? "#FFFFFF" : "#D31E00"} 
+                        style={{ marginRight: 6 }} 
+                      />
+                      <Text style={[
+                        styles.neighborhoodPillText,
+                        isSelected && styles.neighborhoodPillTextSelected
+                      ]}>
+                        {loc.name.split(',')[0]}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+
             <View style={styles.addressBox}>
               <Ionicons name="map-outline" size={24} color="#D31E00" />
               <View style={styles.addressTextContainer}>
                 <Text style={styles.addressTitle}>{selectedLocation.name}</Text>
-                <Text style={styles.addressSubtitle}>Tap other pins on the map to change location</Text>
+                <Text style={styles.addressSubtitle}>Choose quick area or search above to update Map</Text>
               </View>
               {isLocationSearched && (
                 <TouchableOpacity onPress={() => setIsLocationSearched(false)} style={styles.editLocationBtn}>
                   <Ionicons name="pencil" size={20} color="#D31E00" />
                 </TouchableOpacity>
               )}
+            </View>
+
+            {/* Kilometer-based Delivery Fee Guidance Card */}
+            <View style={styles.distanceGuideCard}>
+              <View style={styles.guideRow}>
+                <Ionicons name="navigate" size={16} color="#D31E00" />
+                <Text style={styles.guideLabel}>Distance:</Text>
+                <Text style={styles.guideValue}>{distanceKm} km</Text>
+              </View>
+              <View style={styles.guideDivider} />
+              <View style={styles.guideRow}>
+                <Ionicons name="bicycle" size={16} color="#2E7D32" />
+                <Text style={styles.guideLabel}>Delivery Fee:</Text>
+                <Text style={styles.guideValueGreen}>{formattedFee}</Text>
+              </View>
             </View>
 
             <TouchableOpacity style={styles.confirmLocationButton} onPress={() => setStep(2)}>
@@ -155,114 +274,136 @@ export default function PaymentScreen() {
         </View>
       ) : (
         // STEP 2: PAYMENT METHOD
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          {/* Order Summary */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Order Summary</Text>
-            <View style={styles.summaryCard}>
-              <View style={styles.summaryRow}>
-                <Text style={styles.itemName}>{name}</Text>
-                <Text style={styles.itemPrice}>{price}</Text>
-              </View>
-              <View style={styles.summaryRow}>
-                <Text style={styles.deliveryLabel}>Delivery to</Text>
-                <Text style={styles.deliveryValue}>{selectedLocation.name}</Text>
-              </View>
-              <View style={styles.divider} />
-              <View style={styles.summaryRow}>
-                <Text style={styles.totalLabel}>Total</Text>
-                <Text style={styles.totalPrice}>{price}</Text>
-              </View>
-            </View>
-          </View>
-
-          {/* Payment Methods */}
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Payment Method</Text>
-            
-            <TouchableOpacity 
-              style={[styles.methodCard, paymentMethod === 'momo' && styles.activeMethodCard]} 
-              onPress={() => setPaymentMethod('momo')}
-            >
-              <Ionicons name="phone-portrait-outline" size={24} color={paymentMethod === 'momo' ? '#D31E00' : '#666'} />
-              <Text style={[styles.methodText, paymentMethod === 'momo' && styles.activeMethodText]}>Mobile Money (MTN / Airtel)</Text>
-              <View style={[styles.radio, paymentMethod === 'momo' && styles.activeRadio]} />
-            </TouchableOpacity>
-
-            <TouchableOpacity 
-              style={[styles.methodCard, paymentMethod === 'card' && styles.activeMethodCard]} 
-              onPress={() => setPaymentMethod('card')}
-            >
-              <Ionicons name="card-outline" size={24} color={paymentMethod === 'card' ? '#D31E00' : '#666'} />
-              <Text style={[styles.methodText, paymentMethod === 'card' && styles.activeMethodText]}>Credit / Debit Card</Text>
-              <View style={[styles.radio, paymentMethod === 'card' && styles.activeRadio]} />
-            </TouchableOpacity>
-
-            <TouchableOpacity 
-              style={[styles.methodCard, paymentMethod === 'cash' && styles.activeMethodCard]} 
-              onPress={() => setPaymentMethod('cash')}
-            >
-              <Ionicons name="cash-outline" size={24} color={paymentMethod === 'cash' ? '#D31E00' : '#666'} />
-              <Text style={[styles.methodText, paymentMethod === 'cash' && styles.activeMethodText]}>Cash on Delivery</Text>
-              <View style={[styles.radio, paymentMethod === 'cash' && styles.activeRadio]} />
-            </TouchableOpacity>
-          </View>
-
-          {/* Input Details based on Method */}
-          {paymentMethod === 'momo' && (
+        <View style={styles.step2Container}>
+          <ScrollView style={styles.step2Scroll} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+            {/* Order Summary */}
             <View style={styles.section}>
-              <Text style={styles.inputLabel}>Mobile Money Number</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="e.g. 078XXXXXXX"
-                keyboardType="phone-pad"
-                value={phoneNumber}
-                onChangeText={setPhoneNumber}
-              />
-            </View>
-          )}
-
-          {paymentMethod === 'card' && (
-            <View style={styles.section}>
-              <Text style={styles.inputLabel}>Card Number</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="XXXX XXXX XXXX XXXX"
-                keyboardType="numeric"
-                value={cardNumber}
-                onChangeText={setCardNumber}
-              />
-              <View style={styles.row}>
-                <View style={{ flex: 1, marginRight: 10 }}>
-                  <Text style={styles.inputLabel}>Expiry Date</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="MM/YY"
-                    keyboardType="numeric"
-                    value={expiry}
-                    onChangeText={setExpiry}
-                  />
+              <Text style={styles.sectionTitle}>Order Summary</Text>
+              <View style={styles.summaryCard}>
+                <View style={styles.summaryRow}>
+                  <Text style={styles.itemName}>{name}</Text>
+                  <Text style={styles.itemPrice}>{price}</Text>
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.inputLabel}>CVV</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="XXX"
-                    keyboardType="numeric"
-                    secureTextEntry
-                    value={cvv}
-                    onChangeText={setCvv}
-                  />
+                <View style={styles.summaryRow}>
+                  <Text style={styles.deliveryLabel}>Delivery Area</Text>
+                  <Text style={styles.deliveryValue}>{selectedLocation.name}</Text>
+                </View>
+                <View style={styles.summaryRow}>
+                  <Text style={styles.deliveryLabel}>Distance</Text>
+                  <Text style={styles.deliveryValue}>{distanceKm} km</Text>
+                </View>
+                <View style={styles.summaryRow}>
+                  <Text style={styles.deliveryLabel}>Delivery Fee</Text>
+                  <Text style={styles.deliveryValue}>+ {formattedFee}</Text>
+                </View>
+                <View style={styles.divider} />
+                <View style={styles.summaryRow}>
+                  <Text style={styles.totalLabel}>Total Amount</Text>
+                  <Text style={styles.totalPrice}>{formattedTotal}</Text>
                 </View>
               </View>
             </View>
-          )}
 
-          {/* Pay Button */}
-          <TouchableOpacity style={styles.payButton} onPress={handlePay}>
-            <Text style={styles.payButtonText}>Pay Now ({price})</Text>
-          </TouchableOpacity>
-        </ScrollView>
+            {/* Payment Methods */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Payment Method</Text>
+              
+              <TouchableOpacity 
+                style={[styles.methodCard, paymentMethod === 'momo' && styles.activeMethodCard]} 
+                onPress={() => setPaymentMethod('momo')}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="phone-portrait-outline" size={24} color={paymentMethod === 'momo' ? '#D31E00' : '#666'} />
+                <Text style={[styles.methodText, paymentMethod === 'momo' && styles.activeMethodText]}>Mobile Money (MTN / Airtel)</Text>
+                <View style={[styles.radio, paymentMethod === 'momo' && styles.activeRadio]} />
+              </TouchableOpacity>
+
+              <TouchableOpacity 
+                style={[styles.methodCard, paymentMethod === 'card' && styles.activeMethodCard]} 
+                onPress={() => setPaymentMethod('card')}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="card-outline" size={24} color={paymentMethod === 'card' ? '#D31E00' : '#666'} />
+                <Text style={[styles.methodText, paymentMethod === 'card' && styles.activeMethodText]}>Credit / Debit Card</Text>
+                <View style={[styles.radio, paymentMethod === 'card' && styles.activeRadio]} />
+              </TouchableOpacity>
+
+              <TouchableOpacity 
+                style={[styles.methodCard, paymentMethod === 'cash' && styles.activeMethodCard]} 
+                onPress={() => setPaymentMethod('cash')}
+                activeOpacity={0.7}
+              >
+                <Ionicons name="cash-outline" size={24} color={paymentMethod === 'cash' ? '#D31E00' : '#666'} />
+                <Text style={[styles.methodText, paymentMethod === 'cash' && styles.activeMethodText]}>Cash on Delivery</Text>
+                <View style={[styles.radio, paymentMethod === 'cash' && styles.activeRadio]} />
+              </TouchableOpacity>
+            </View>
+
+            {/* Input Details based on Method */}
+            {paymentMethod === 'momo' && (
+              <View style={styles.section}>
+                <Text style={styles.inputLabel}>Mobile Money Number</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="e.g. 078XXXXXXX"
+                  keyboardType="phone-pad"
+                  value={phoneNumber}
+                  onChangeText={setPhoneNumber}
+                />
+              </View>
+            )}
+
+            {paymentMethod === 'card' && (
+              <View style={styles.section}>
+                <Text style={styles.inputLabel}>Card Number</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="XXXX XXXX XXXX XXXX"
+                  keyboardType="numeric"
+                  value={cardNumber}
+                  onChangeText={setCardNumber}
+                />
+                <View style={styles.row}>
+                  <View style={{ flex: 1, marginRight: 10 }}>
+                    <Text style={styles.inputLabel}>Expiry Date</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="MM/YY"
+                      keyboardType="numeric"
+                      value={expiry}
+                      onChangeText={setExpiry}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.inputLabel}>CVV</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder="XXX"
+                      keyboardType="numeric"
+                      secureTextEntry
+                      value={cvv}
+                      onChangeText={setCvv}
+                    />
+                  </View>
+                </View>
+              </View>
+            )}
+            {/* Bottom padding so content is not hidden behind sticky button */}
+            <View style={{ height: 20 }} />
+          </ScrollView>
+
+          {/* ✅ STICKY PAY BUTTON — always visible, always tappable */}
+          <View style={styles.payButtonContainer}>
+            <TouchableOpacity
+              style={styles.payButton}
+              onPress={handlePay}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="lock-closed" size={18} color="#fff" style={{ marginRight: 8 }} />
+              <Text style={styles.payButtonText}>Pay Now · {formattedTotal}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       )}
     </SafeAreaView>
   );
@@ -312,6 +453,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     transform: [{ translateX: -20 }, { translateY: -40 }], // Offset pin position correctly
+    zIndex: 100,
+    elevation: 10,
   },
   pinLabel: {
     backgroundColor: '#fff',
@@ -387,6 +530,25 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 20,
+  },
+  step2Container: {
+    flex: 1,
+    flexDirection: 'column',
+  },
+  step2Scroll: {
+    flex: 1,
+  },
+  payButtonContainer: {
+    backgroundColor: '#FDFDFD',
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    borderTopColor: '#EEEEEE',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 8,
   },
   section: {
     marginBottom: 25,
@@ -498,16 +660,23 @@ const styles = StyleSheet.create({
   },
   payButton: {
     backgroundColor: '#D31E00',
-    borderRadius: 12,
-    height: 55,
+    borderRadius: 14,
+    height: 56,
+    flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 10,
+    width: '100%',
+    shadowColor: '#D31E00',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 6,
   },
   payButtonText: {
     color: '#fff',
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: 'bold',
+    letterSpacing: 0.3,
   },
   mapSearchContainer: {
     position: 'absolute',
@@ -552,5 +721,107 @@ const styles = StyleSheet.create({
   },
   editLocationBtn: {
     padding: 5,
+  },
+  webviewLoading: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+  },
+  distanceGuideCard: {
+    backgroundColor: '#FAFAFA',
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#EEEEEE',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 20,
+  },
+  guideRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    justifyContent: 'center',
+  },
+  guideLabel: {
+    fontSize: 13,
+    color: '#666666',
+    marginLeft: 6,
+    marginRight: 4,
+    fontWeight: '500',
+  },
+  guideValue: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#1A1A1A',
+  },
+  guideValueGreen: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#2E7D32',
+  },
+  guideDivider: {
+    width: 1,
+    height: 24,
+    backgroundColor: '#E0E0E0',
+    marginHorizontal: 12,
+  },
+  mapSearchContainerBlock: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    paddingHorizontal: 15,
+    height: 50,
+    marginHorizontal: 15,
+    marginVertical: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+    borderWidth: 1,
+    borderColor: '#EEEEEE',
+  },
+  neighborhoodLabel: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    color: '#888888',
+    letterSpacing: 1,
+    marginBottom: 8,
+    textTransform: 'uppercase',
+  },
+  neighborhoodScroll: {
+    paddingVertical: 5,
+  },
+  neighborhoodPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FAFAFA',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    marginRight: 10,
+    borderWidth: 1,
+    borderColor: '#EEEEEE',
+  },
+  neighborhoodPillSelected: {
+    backgroundColor: '#D31E00',
+    borderColor: '#D31E00',
+  },
+  neighborhoodPillText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#666666',
+  },
+  neighborhoodPillTextSelected: {
+    color: '#FFFFFF',
+    fontWeight: 'bold',
   },
 });

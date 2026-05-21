@@ -40,12 +40,12 @@ export default function OnboardingScreen() {
     if (currentIndex < SLIDES.length - 1) {
       scrollRef.current?.scrollTo({ x: (currentIndex + 1) * width, animated: true });
     } else {
-      router.replace('/(auth)/register');
+      router.replace('/welcome');
     }
   };
 
   const handleSkip = () => {
-    router.replace('/(auth)/register');
+    router.replace('/welcome');
   };
 
   return (

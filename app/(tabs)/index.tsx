@@ -3,6 +3,8 @@ import { StyleSheet, View, Text, Image, SafeAreaView, ScrollView, Dimensions, To
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { authState } from '../../utils/authState';
+import { cartState } from '../../utils/cartState';
+import { locationState } from '../../utils/locationState';
 
 const { width } = Dimensions.get('window');
 
@@ -11,68 +13,69 @@ const CATEGORIES = [
   { id: '1', name: 'Pizza', icon: 'pizza-outline' },
   { id: '2', name: 'Burger', icon: 'fast-food-outline' },
   { id: '3', name: 'Shawarma', icon: 'restaurant-outline' },
-  { id: '4', name: 'Fries & Slider', icon: 'cafe-outline' },
+  { id: '4', name: 'Fries & Side', icon: 'cafe-outline' },
   { id: '5', name: 'Chicken', icon: 'nutrition-outline' },
+  { id: '6', name: 'Main Dishes', icon: 'restaurant-outline' },
 ];
 
 const POPULAR_ITEMS = [
   {
-    id: '1',
+    id: 'p4', // Matched with Pizza categories
     name: 'Pepperoni Pizza',
     rating: '4.8',
     time: '25 min',
-    fee: '1k RWF',
-    price: '11,000rwf',
-    image: 'https://images.unsplash.com/photo-1604382355076-af4b0eb60143?w=400&q=80',
+    fee: '1,500 RWF',
+    price: '11,000 RWF',
+    image: 'https://images.unsplash.com/photo-1628840042765-356cda07504e?w=400&q=80',
   },
   {
-    id: '2',
+    id: 's2', // Matched with Shawarma categories
     name: 'Chicken Shawarma',
     rating: '4.9',
     time: '15 min',
-    fee: '1k RWF',
-    price: '7,000rwf',
-    image: 'https://images.unsplash.com/photo-1648827560875-10eb31de9dd9?w=400&q=80',
+    fee: '1,500 RWF',
+    price: '7,000 RWF',
+    image: 'https://images.unsplash.com/photo-1529042410759-befb1204b468?w=400&q=80',
   },
 ];
 
 const INITIAL_MENU_ITEMS = [
   {
-    id: '1',
+    id: 'b1',
     name: 'Chicken Burger',
     description: 'Crispy fried chicken breast, fresh lettuce, tomato, and...',
-    price: '6,500rwf',
+    price: '6,500 RWF',
     image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400&q=80',
   },
   {
-    id: '2',
+    id: 'm2',
     name: 'Beef Cheese Potatoes',
     description: 'Golden fries topped with juicy, savory roast beef, and...',
-    price: '7,000rwf',
+    price: '7,000 RWF',
     image: 'https://images.unsplash.com/photo-1576107248962-1262d96c97a5?w=400&q=80',
   },
   {
-    id: '3',
+    id: 'f1',
     name: 'Plain Chips',
     description: 'Thinly sliced, golden-fried potatoes seasoned with s...',
-    price: '2,000rwf',
+    price: '2,000 RWF',
     image: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=400&q=80',
   },
 ];
 
 const MORE_MENU_ITEMS = [
   {
-    id: '4',
+    id: 'p1',
     name: 'Veggie Pizza',
     description: 'Fresh vegetables on a crispy crust with melted cheese.',
-    price: '9,500rwf',
+    price: '9,500 RWF',
     image: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=400&q=80',
   },
   {
-    id: '5',
+    id: 'c1',
     name: 'BBQ Chicken Wings',
     description: 'Spicy and sweet BBQ wings served with ranch dip.',
-    price: '8,000rwf',
+    price: '8,000 RWF',
     image: 'https://images.unsplash.com/photo-1524114664604-cd8133cd67ad?w=400&q=80',
   },
 ];
@@ -86,12 +89,24 @@ export default function HomeScreen() {
   const [hasMore, setHasMore] = useState(true);
   const [searchText, setSearchText] = useState('');
   const [session, setSession] = useState(authState.get());
+  const [currentLocation, setCurrentLocation] = useState(locationState.get());
+  const [cartInfo, setCartInfo] = useState(cartState.get());
 
   useEffect(() => {
-    const unsubscribe = authState.subscribe((state) => {
+    const unsubscribeAuth = authState.subscribe((state) => {
       setSession(state);
     });
-    return unsubscribe;
+    const unsubscribeLoc = locationState.subscribe((loc) => {
+      setCurrentLocation(loc);
+    });
+    const unsubscribeCart = cartState.subscribe((state) => {
+      setCartInfo(state);
+    });
+    return () => {
+      unsubscribeAuth();
+      unsubscribeLoc();
+      unsubscribeCart();
+    };
   }, []);
 
   const handleSearchSubmit = () => {
@@ -109,20 +124,37 @@ export default function HomeScreen() {
     }, 1500);
   };
 
+  const handleAddToCart = (item: any) => {
+    cartState.addToCart({
+      id: item.id,
+      name: item.name,
+      price: item.price,
+      image: item.image
+    });
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#F8F9FA" />
       
-      {/* Top Bar */}
+      {/* Top Bar matching Figma */}
       <View style={styles.header}>
-        {/* Left Side: Services */}
-        <TouchableOpacity style={styles.servicesButton}>
-          <Ionicons name="grid-outline" size={20} color="#D31E00" />
-          <Text style={styles.servicesText}>Services</Text>
+        {/* Left Side: Delivery Address Selection */}
+        <TouchableOpacity style={styles.deliverySelector} onPress={() => router.push('/welcome')}>
+          <Text style={styles.deliveryLabel}>Deliver to</Text>
+          <View style={styles.deliveryLocationRow}>
+            <Ionicons name="location" size={16} color="#D31E00" />
+            <Text style={styles.deliveryLocationText}>{currentLocation}</Text>
+            <Ionicons name="chevron-down" size={14} color="#D31E00" style={{ marginLeft: 2 }} />
+          </View>
         </TouchableOpacity>
 
         {/* Right Side: Auth or Profile */}
         <View style={styles.headerAuthContainer}>
+          <TouchableOpacity style={[styles.notificationButton, { marginRight: 12 }]}>
+            <Ionicons name="notifications-outline" size={24} color="#333" />
+          </TouchableOpacity>
+          
           {session.isLoggedIn ? (
             <TouchableOpacity style={styles.profileButton} onPress={() => router.push('/(tabs)/profile')}>
               <Image 
@@ -145,7 +177,7 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.scrollContent, cartInfo.items.length > 0 && { paddingBottom: 100 }]} showsVerticalScrollIndicator={false}>
         
         {/* Search Bar */}
         <View style={styles.searchContainer}>
@@ -171,7 +203,7 @@ export default function HomeScreen() {
               <Text style={styles.promoBadgeText}>Limited Offer</Text>
             </View>
             <Text style={styles.promoTitle}>Buy 1 Get 1{'\n'}Free Pizza</Text>
-            <TouchableOpacity style={styles.orderNowButton}>
+            <TouchableOpacity style={styles.orderNowButton} onPress={() => router.push({ pathname: '/category/[name]', params: { name: 'Pizza' } })}>
               <Text style={styles.orderNowText}>Order Now</Text>
             </TouchableOpacity>
           </View>
@@ -194,7 +226,7 @@ export default function HomeScreen() {
               <TouchableOpacity 
                 key={cat.id} 
                 style={[styles.categoryItem, isActive && styles.activeCategoryItem]}
-                onPress={() => setActiveCategory(cat.name)}
+                onPress={() => router.push({ pathname: '/category/[name]', params: { name: cat.name } })}
               >
                 <View style={[styles.categoryIconContainer, isActive && styles.activeCategoryIconContainer]}>
                   <Ionicons name={cat.icon as any} size={24} color={isActive ? '#fff' : '#666'} />
@@ -229,10 +261,7 @@ export default function HomeScreen() {
                 <Text style={styles.popularPrice}>{item.price}</Text>
                 <TouchableOpacity 
                   style={styles.addButton}
-                  onPress={() => router.push({
-                    pathname: '/payment',
-                    params: { itemName: encodeURIComponent(item.name), itemPrice: encodeURIComponent(item.price) }
-                  })}
+                  onPress={() => handleAddToCart(item)}
                 >
                   <Ionicons name="add" size={20} color="#fff" />
                 </TouchableOpacity>
@@ -247,7 +276,13 @@ export default function HomeScreen() {
         </View>
         <View style={styles.menuTabs}>
           {['All', 'Pizza', 'Burger', 'Main Dishes'].map((tab) => (
-            <TouchableOpacity key={tab} onPress={() => setActiveTab(tab)} style={styles.menuTab}>
+            <TouchableOpacity key={tab} onPress={() => {
+              setActiveTab(tab);
+              // Route to category detail to align with Figma flow
+              if (tab !== 'All') {
+                router.push({ pathname: '/category/[name]', params: { name: tab } });
+              }
+            }} style={styles.menuTab}>
               <Text style={[styles.menuTabText, activeTab === tab && styles.activeMenuTabText]}>{tab}</Text>
               {activeTab === tab && <View style={styles.activeTabIndicator} />}
             </TouchableOpacity>
@@ -265,10 +300,7 @@ export default function HomeScreen() {
               </View>
               <TouchableOpacity 
                 style={styles.menuItemAddBtn}
-                onPress={() => router.push({
-                  pathname: '/payment',
-                  params: { itemName: encodeURIComponent(item.name), itemPrice: encodeURIComponent(item.price) }
-                })}
+                onPress={() => handleAddToCart(item)}
               >
                 <Ionicons name="add" size={20} color="#D31E00" />
               </TouchableOpacity>
@@ -293,6 +325,27 @@ export default function HomeScreen() {
 
       </ScrollView>
 
+      {/* Floating Basket Indicator */}
+      {cartInfo.items.length > 0 && (
+        <TouchableOpacity 
+          style={styles.floatingBasket}
+          onPress={() => router.push('/(tabs)/cart')}
+          activeOpacity={0.9}
+        >
+          <View style={styles.basketLeft}>
+            <View style={styles.basketIconBg}>
+              <Ionicons name="cart" size={20} color="#D31E00" />
+              <View style={styles.badgeCount}>
+                <Text style={styles.badgeText}>
+                  {cartInfo.items.reduce((sum, i) => sum + i.quantity, 0)}
+                </Text>
+              </View>
+            </View>
+            <Text style={styles.basketText}>View Basket</Text>
+          </View>
+          <Text style={styles.basketPrice}>{cartInfo.total.toLocaleString()} RWF</Text>
+        </TouchableOpacity>
+      )}
 
     </SafeAreaView>
   );
@@ -311,6 +364,24 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 15,
   },
+  deliverySelector: {
+    justifyContent: 'center',
+  },
+  deliveryLabel: {
+    fontSize: 12,
+    color: '#888888',
+    marginBottom: 2,
+  },
+  deliveryLocationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  deliveryLocationText: {
+    fontWeight: 'bold',
+    color: '#1A1A1A',
+    fontSize: 15,
+    marginHorizontal: 4,
+  },
   servicesButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -326,6 +397,9 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#000',
     fontSize: 14,
+  },
+  notificationButton: {
+    padding: 4,
   },
   headerAuthContainer: {
     flexDirection: 'row',
@@ -694,27 +768,60 @@ const styles = StyleSheet.create({
   },
   floatingBasket: {
     position: 'absolute',
-    bottom: 20, // adjust based on tab bar if needed
+    bottom: 20,
     left: 20,
     right: 20,
-    backgroundColor: '#D31E00',
-    borderRadius: 16,
-    height: 60,
+    backgroundColor: '#111111',
+    borderRadius: 28,
+    height: 56,
     flexDirection: 'row',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    shadowColor: '#D31E00',
-    shadowOffset: { width: 0, height: 4 },
+    paddingHorizontal: 20,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.3,
-    shadowRadius: 8,
+    shadowRadius: 10,
     elevation: 8,
   },
-  basketIconContainer: {
+  basketLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  basketIconBg: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
     marginRight: 10,
   },
+  badgeCount: {
+    position: 'absolute',
+    top: -5,
+    right: -5,
+    backgroundColor: '#D31E00',
+    borderRadius: 8,
+    minWidth: 16,
+    height: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  badgeText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: 'bold',
+  },
   basketText: {
-    color: '#fff',
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: 'bold',
+  },
+  basketPrice: {
+    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: 'bold',
   },
-});
+});

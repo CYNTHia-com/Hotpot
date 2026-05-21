@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View, Text, SafeAreaView, TouchableOpacity, Image, Animated, StatusBar } from 'react-native';
+import { StyleSheet, View, Text, SafeAreaView, TouchableOpacity, Image, Animated, StatusBar, Platform, ActivityIndicator, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { WebView } from 'react-native-webview';
 import { authState } from '../utils/authState';
 
 const STATUS_STEPS = [
@@ -13,10 +14,11 @@ const STATUS_STEPS = [
 
 export default function TrackingScreen() {
   const router = useRouter();
-  const { itemName, deliveryLocation } = useLocalSearchParams();
+  const { itemName, deliveryLocation, orderPrice } = useLocalSearchParams();
 
   const name = itemName ? decodeURIComponent(itemName as string) : 'Chicken Burger';
   const location = deliveryLocation ? decodeURIComponent(deliveryLocation as string) : 'Kicukiro, Kigali';
+  const finalPrice = orderPrice ? decodeURIComponent(orderPrice as string) : '12,900 RWF';
 
   const [currentStep, setCurrentStep] = useState(0);
   const [eta, setEta] = useState(25);
@@ -75,13 +77,34 @@ export default function TrackingScreen() {
         <Text style={styles.headerSubtitle}>Order #HP-9831</Text>
       </View>
 
-      {/* Mock Map Area */}
+      {/* Interactive Google Map Area */}
       <View style={styles.mapContainer}>
-        <Image
-          source={{ uri: 'https://images.unsplash.com/photo-1524661135-423995f22d0b?w=800&q=80' }}
-          style={styles.mapImage}
-        />
-        <View style={styles.mapOverlay} />
+        {Platform.OS === 'web' ? (
+          /* Real, Interactive Google Map iframe for Web */
+          <View style={{ width: '100%', height: '100%', position: 'absolute' }}>
+            <iframe
+              title="Google Maps"
+              src={`https://maps.google.com/maps?q=${encodeURIComponent(location + ', Rwanda')}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
+              style={{ width: '100%', height: '100%', border: 'none' }}
+              allowFullScreen
+              loading="lazy"
+            />
+          </View>
+        ) : (
+          /* Real, Interactive Google Map WebView for Native Mobile */
+          <WebView
+            style={styles.mapImage}
+            source={{ uri: `https://maps.google.com/maps?q=${encodeURIComponent(location + ', Rwanda')}&t=&z=15&ie=UTF8&iwloc=&output=embed` }}
+            javaScriptEnabled={true}
+            domStorageEnabled={true}
+            startInLoadingState={true}
+            renderLoading={() => (
+              <View style={styles.webviewLoading}>
+                <ActivityIndicator size="small" color="#D31E00" />
+              </View>
+            )}
+          />
+        )}
 
         {/* Restaurant Pin */}
         <View style={[styles.pin, { top: 160, left: 20 }]}>
@@ -110,79 +133,97 @@ export default function TrackingScreen() {
 
       {/* Delivery Details & Status Card */}
       <View style={styles.bottomCard}>
-        {/* Estimated Arrival Banner */}
-        <View style={styles.etaRow}>
-          <View>
-            <Text style={styles.etaLabel}>Estimated Arrival</Text>
-            <Text style={styles.etaValue}>{eta > 0 ? `${eta} mins` : 'Food Arrived!'}</Text>
-          </View>
-          <View style={styles.itemBadge}>
-            <Text style={styles.itemBadgeText}>{name}</Text>
-          </View>
-        </View>
-
-        {/* Status Timeline */}
-        <View style={styles.statusTimeline}>
-          {STATUS_STEPS.map((step, index) => {
-            const isCompleted = index <= currentStep;
-            const isCurrent = index === currentStep;
-
-            return (
-              <View key={step.label} style={styles.timelineStep}>
-                <View style={styles.timelineIndicators}>
-                  <View style={[
-                    styles.timelineDot,
-                    isCompleted && styles.completedDot,
-                    isCurrent && styles.currentDot
-                  ]} />
-                  {index < STATUS_STEPS.length - 1 && (
-                    <View style={[styles.timelineLine, index < currentStep && styles.completedLine]} />
-                  )}
-                </View>
-                <View style={styles.timelineContent}>
-                  <Text style={[styles.stepLabel, isCompleted && styles.completedStepLabel]}>{step.label}</Text>
-                  <Text style={styles.stepDesc}>{step.desc}</Text>
-                </View>
-              </View>
-            );
-          })}
-        </View>
-
-        {/* Rider Profile Card */}
-        <View style={styles.riderProfileCard}>
-          <Image
-            source={{ uri: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&q=80' }}
-            style={styles.riderAvatar}
-          />
-          <View style={styles.riderDetails}>
-            <Text style={styles.riderName}>Emmanuel</Text>
-            <View style={styles.riderRatingRow}>
-              <Ionicons name="star" size={14} color="#FFB800" />
-              <Text style={styles.riderRatingText}>4.9 (Rider)</Text>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 20 }}>
+          {/* Estimated Arrival Banner */}
+          <View style={styles.etaRow}>
+            <View>
+              <Text style={styles.etaLabel}>Estimated Arrival</Text>
+              <Text style={styles.etaValue}>{eta > 0 ? `${eta} mins` : 'Food Arrived!'}</Text>
+            </View>
+            <View style={styles.itemBadge}>
+              <Text style={styles.itemBadgeText}>Active Delivery</Text>
             </View>
           </View>
-          <View style={styles.riderActions}>
-            <TouchableOpacity style={styles.actionButton}>
-              <Ionicons name="call" size={20} color="#D31E00" />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.actionButton}>
-              <Ionicons name="chatbubble" size={20} color="#D31E00" />
-            </TouchableOpacity>
-          </View>
-        </View>
 
-        {/* Return Button */}
-        {currentStep === 3 && (
-          <TouchableOpacity 
-            style={styles.doneButton} 
-            onPress={() => {
-              authState.set({ isLoggedIn: false, hasAccount: false });
-              router.replace('/onboarding');
-            }}
-          >
-            <Text style={styles.doneButtonText}>Done</Text>
-          </TouchableOpacity>
-        )}
+          {/* Status Timeline */}
+          <View style={styles.statusTimeline}>
+            {STATUS_STEPS.map((step, index) => {
+              const isCompleted = index <= currentStep;
+              const isCurrent = index === currentStep;
+
+              return (
+                <View key={step.label} style={styles.timelineStep}>
+                  <View style={styles.timelineIndicators}>
+                    <View style={[
+                      styles.timelineDot,
+                      isCompleted && styles.completedDot,
+                      isCurrent && styles.currentDot
+                    ]} />
+                    {index < STATUS_STEPS.length - 1 && (
+                      <View style={[styles.timelineLine, index < currentStep && styles.completedLine]} />
+                    )}
+                  </View>
+                  <View style={styles.timelineContent}>
+                    <Text style={[styles.stepLabel, isCompleted && styles.completedStepLabel]}>{step.label}</Text>
+                    <Text style={styles.stepDesc}>{step.desc}</Text>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+
+          {/* Rider Profile Card */}
+          <View style={styles.riderProfileCard}>
+            <Image
+              source={{ uri: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&q=80' }}
+              style={styles.riderAvatar}
+            />
+            <View style={styles.riderDetails}>
+              <Text style={styles.riderName}>Emmanuel</Text>
+              <View style={styles.riderRatingRow}>
+                <Ionicons name="star" size={14} color="#FFB800" />
+                <Text style={styles.riderRatingText}>4.9 (Rider)</Text>
+              </View>
+            </View>
+            <View style={styles.riderActions}>
+              <TouchableOpacity style={styles.actionButton}>
+                <Ionicons name="call" size={20} color="#D31E00" />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.actionButton}>
+                <Ionicons name="chatbubble" size={20} color="#D31E00" />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Order Summary section matching Figma */}
+          <View style={styles.orderSummarySection}>
+            <Text style={styles.orderSummaryTitle}>Order Summary</Text>
+            {name.split(', ').filter(i => i.trim() !== '').map((itemStr, index) => (
+              <View key={index} style={styles.orderSummaryItemRow}>
+                <Ionicons name="fast-food-outline" size={16} color="#666" style={{ marginRight: 6 }} />
+                <Text style={styles.orderSummaryItemText}>{itemStr}</Text>
+              </View>
+            ))}
+            <View style={styles.orderSummaryDivider} />
+            <View style={styles.orderSummaryTotalRow}>
+              <Text style={styles.orderSummaryTotalLabel}>Total Paid</Text>
+              <Text style={styles.orderSummaryTotalValue}>{finalPrice}</Text>
+            </View>
+          </View>
+
+          {/* Return Button */}
+          {currentStep === 3 && (
+            <TouchableOpacity 
+              style={styles.doneButton} 
+              onPress={() => {
+                // Return to home page
+                router.replace('/(tabs)');
+              }}
+            >
+              <Text style={styles.doneButtonText}>Done</Text>
+            </TouchableOpacity>
+          )}
+        </ScrollView>
       </View>
     </SafeAreaView>
   );
@@ -281,6 +322,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 20,
+    maxHeight: '55%',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.08,
@@ -425,5 +467,58 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  orderSummarySection: {
+    backgroundColor: '#FAFAFA',
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#EEEEEE',
+    marginTop: 15,
+  },
+  orderSummaryTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#333333',
+    marginBottom: 8,
+  },
+  orderSummaryItemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 4,
+  },
+  orderSummaryItemText: {
+    fontSize: 13,
+    color: '#555555',
+  },
+  orderSummaryDivider: {
+    height: 1,
+    backgroundColor: '#EEEEEE',
+    marginVertical: 8,
+  },
+  orderSummaryTotalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  orderSummaryTotalLabel: {
+    fontSize: 13,
+    fontWeight: 'bold',
+    color: '#333333',
+  },
+  orderSummaryTotalValue: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#D31E00',
+  },
+  webviewLoading: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
   },
 });
