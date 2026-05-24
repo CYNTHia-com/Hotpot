@@ -10,12 +10,11 @@ const { width } = Dimensions.get('window');
 
 // Mock Data
 const CATEGORIES = [
-  { id: '1', name: 'Pizza', icon: 'pizza-outline' },
-  { id: '2', name: 'Burger', icon: 'fast-food-outline' },
-  { id: '3', name: 'Shawarma', icon: 'restaurant-outline' },
-  { id: '4', name: 'Fries & Side', icon: 'cafe-outline' },
-  { id: '5', name: 'Chicken', icon: 'nutrition-outline' },
-  { id: '6', name: 'Main Dishes', icon: 'restaurant-outline' },
+  { id: '1', name: 'Pizza', iconType: 'material', icon: 'pizza' },
+  { id: '2', name: 'Burger', iconType: 'material', icon: 'hamburger' },
+  { id: '3', name: 'Shawarma', iconType: 'image', icon: require('../../assets/images/shawa.png') },
+  { id: '4', name: 'Fries & Side', iconType: 'material', icon: 'silverware-fork-knife' },
+  { id: '5', name: 'Chicken', iconType: 'material', icon: 'food-drumstick' },
 ];
 
 const POPULAR_ITEMS = [
@@ -26,7 +25,7 @@ const POPULAR_ITEMS = [
     time: '25 min',
     fee: '1,500 RWF',
     price: '11,000 RWF',
-    image: 'https://images.unsplash.com/photo-1628840042765-356cda07504e?w=400&q=80',
+    image: require('../../assets/images/food_pizza.png'),
   },
   {
     id: 's2', // Matched with Shawarma categories
@@ -35,7 +34,7 @@ const POPULAR_ITEMS = [
     time: '15 min',
     fee: '1,500 RWF',
     price: '7,000 RWF',
-    image: 'https://images.unsplash.com/photo-1529042410759-befb1204b468?w=400&q=80',
+    image: require('../../assets/images/food_shawarma.png'),
   },
 ];
 
@@ -45,7 +44,7 @@ const INITIAL_MENU_ITEMS = [
     name: 'Chicken Burger',
     description: 'Crispy fried chicken breast, fresh lettuce, tomato, and...',
     price: '6,500 RWF',
-    image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400&q=80',
+    image: require('../../assets/images/food_burger.png'),
   },
   {
     id: 'm2',
@@ -69,7 +68,7 @@ const MORE_MENU_ITEMS = [
     name: 'Veggie Pizza',
     description: 'Fresh vegetables on a crispy crust with melted cheese.',
     price: '9,500 RWF',
-    image: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=400&q=80',
+    image: require('../../assets/images/food_pizza.png'),
   },
   {
     id: 'c1',
@@ -151,7 +150,7 @@ export default function HomeScreen() {
 
         {/* Right Side: Auth or Profile */}
         <View style={styles.headerAuthContainer}>
-          <TouchableOpacity style={[styles.notificationButton, { marginRight: 12 }]}>
+          <TouchableOpacity style={[styles.notificationButton, { marginRight: 12 }]} onPress={() => router.push('/notifications' as any)}>
             <Ionicons name="notifications-outline" size={24} color="#333" />
           </TouchableOpacity>
           
@@ -208,7 +207,7 @@ export default function HomeScreen() {
             </TouchableOpacity>
           </View>
           <Image 
-            source={{ uri: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400&q=80' }} 
+            source={require('../../assets/images/food_pizza.png')} 
             style={styles.promoImage} 
           />
         </View>
@@ -226,10 +225,32 @@ export default function HomeScreen() {
               <TouchableOpacity 
                 key={cat.id} 
                 style={[styles.categoryItem, isActive && styles.activeCategoryItem]}
-                onPress={() => router.push({ pathname: '/category/[name]', params: { name: cat.name } })}
+                onPress={() => {
+                  setActiveCategory(cat.name);
+                  router.push({ pathname: '/category/[name]', params: { name: cat.name } });
+                }}
               >
                 <View style={[styles.categoryIconContainer, isActive && styles.activeCategoryIconContainer]}>
-                  <Ionicons name={cat.icon as any} size={24} color={isActive ? '#fff' : '#666'} />
+                  {cat.iconType === 'image' ? (
+                    <Image 
+                      source={cat.icon as any} 
+                      style={{ width: 44, height: 44, borderRadius: 22 }} 
+                      resizeMode="contain"
+                    />
+
+                  ) : cat.iconType === 'material' ? (
+                    <MaterialCommunityIcons 
+                      name={cat.icon as any} 
+                      size={28} 
+                      color={isActive ? '#FFFFFF' : '#333333'} 
+                    />
+                  ) : (
+                    <Ionicons 
+                      name={cat.icon as any} 
+                      size={26} 
+                      color={isActive ? '#FFFFFF' : '#333333'} 
+                    />
+                  )}
                 </View>
                 <Text style={[styles.categoryText, isActive && styles.activeCategoryText]}>{cat.name}</Text>
               </TouchableOpacity>
@@ -245,7 +266,7 @@ export default function HomeScreen() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.popularList}>
           {POPULAR_ITEMS.map((item) => (
             <View key={item.id} style={styles.popularCard}>
-              <Image source={{ uri: item.image }} style={styles.popularImage} />
+              <Image source={typeof item.image === 'string' ? { uri: item.image } : item.image} style={styles.popularImage} />
               <View style={styles.ratingBadge}>
                 <Ionicons name="star" size={12} color="#FFB800" />
                 <Text style={styles.ratingText}>{item.rating}</Text>
@@ -292,7 +313,7 @@ export default function HomeScreen() {
         <View style={styles.menuList}>
           {menuItems.map((item) => (
             <View key={item.id} style={styles.menuItemCard}>
-              <Image source={{ uri: item.image }} style={styles.menuItemImage} />
+              <Image source={typeof item.image === 'string' ? { uri: item.image } : item.image} style={styles.menuItemImage} />
               <View style={styles.menuItemContent}>
                 <Text style={styles.menuItemName}>{item.name}</Text>
                 <Text style={styles.menuItemDesc} numberOfLines={2}>{item.description}</Text>

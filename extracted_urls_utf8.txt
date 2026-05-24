@@ -1,0 +1,7 @@
+﻿https://static.figma.com/app/icon/1/favicon.png
+https://static.figma.com/app/icon/1/favicon.svg
+https://static.figma.com/app/icon/1/touch-76.png
+https://static.figma.com/app/icon/1/touch-120.png
+https://static.figma.com/app/icon/1/touch-152.png
+https://static.figma.com/app/icon/1/touch-167.png
+https://static.figma.com/app/icon/1/touch-180.png

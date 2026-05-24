@@ -90,9 +90,9 @@ export default function WelcomeScreen() {
       <View style={styles.illustrationContainer}>
         <View style={styles.riderCircleBg}>
           <Image 
-            source={require('../assets/images/hotpot2.png')} 
+            source={require('../assets/images/home.png')} 
             style={styles.riderImage} 
-            resizeMode="cover"
+            resizeMode="contain"
           />
         </View>
       </View>
@@ -347,19 +347,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   riderCircleBg: {
-    width: width * 0.75,
-    height: width * 0.75,
-    borderRadius: (width * 0.75) / 2,
-    backgroundColor: '#FFF2F0',
+    width: width * 0.65,
+    height: width * 1.15,
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
     overflow: 'hidden',
-    borderWidth: 2,
-    borderColor: '#FFEBE8',
+    borderWidth: 1,
+    borderColor: '#EEEEEE',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.1,
+    shadowRadius: 15,
+    elevation: 5,
   },
   riderImage: {
-    width: '100%',
-    height: '100%',
+    width: '94%',
+    height: '94%',
   },
   contentCard: {
     paddingHorizontal: 30,

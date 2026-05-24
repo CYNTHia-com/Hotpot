@@ -7,20 +7,20 @@ import { cartState, CartItem } from '../../utils/cartState';
 // Mock Category Data
 const CATEGORY_ITEMS: Record<string, any[]> = {
   Pizza: [
-    { id: 'p1', name: 'Margherita Pizza', price: 9000, priceStr: '9,000 RWF', desc: 'House-made tomato sauce, fresh buffalo mozzarella, and aromatic basil.', rating: '4.8', image: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=400&q=80', subcat: 'Cheesy' },
-    { id: 'p2', name: 'Bolognese Pizza', price: 11000, priceStr: '11,000 RWF', desc: 'Rich bolognese beef ragu, mozzarella, green peppers, and onions.', rating: '4.7', image: 'https://images.unsplash.com/photo-1604382355076-af4b0eb60143?w=400&q=80', subcat: 'Meaty' },
-    { id: 'p3', name: 'BBQ Chicken Pizza', price: 11000, priceStr: '11,000 RWF', desc: 'Grilled chicken breast, smoky BBQ sauce, red onion, and cilantro.', rating: '4.9', image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400&q=80', subcat: 'Meaty' },
-    { id: 'p4', name: 'Pepperoni Pizza', price: 11000, priceStr: '11,000 RWF', desc: 'Classic double pepperoni, mozzarella cheese, and signature tomato sauce.', rating: '4.8', image: 'https://images.unsplash.com/photo-1628840042765-356cda07504e?w=400&q=80', subcat: 'Meaty' }
+    { id: 'p1', name: 'Margherita Pizza', price: 9000, priceStr: '9,000 RWF', desc: 'House-made tomato sauce, fresh buffalo mozzarella, and aromatic basil.', rating: '4.8', image: require('../../assets/images/food_pizza.png'), subcat: 'Cheesy' },
+    { id: 'p2', name: 'Bolognese Pizza', price: 11000, priceStr: '11,000 RWF', desc: 'Rich bolognese beef ragu, mozzarella, green peppers, and onions.', rating: '4.7', image: require('../../assets/images/food_pizza.png'), subcat: 'Meaty' },
+    { id: 'p3', name: 'BBQ Chicken Pizza', price: 11000, priceStr: '11,000 RWF', desc: 'Grilled chicken breast, smoky BBQ sauce, red onion, and cilantro.', rating: '4.9', image: require('../../assets/images/food_pizza.png'), subcat: 'Meaty' },
+    { id: 'p4', name: 'Pepperoni Pizza', price: 11000, priceStr: '11,000 RWF', desc: 'Classic double pepperoni, mozzarella cheese, and signature tomato sauce.', rating: '4.8', image: require('../../assets/images/food_pizza.png'), subcat: 'Meaty' }
   ],
   Burger: [
-    { id: 'b1', name: 'Chicken Burger', price: 6000, priceStr: '6,000 RWF', desc: 'Crispy fried chicken breast, fresh lettuce, tomato, and chef sauce.', rating: '4.8', image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400&q=80', subcat: 'Chicken' },
-    { id: 'b2', name: 'Beef Burger', price: 6000, priceStr: '6,000 RWF', desc: 'Juicy grilled beef patty, melted cheddar cheese, pickles, and burger sauce.', rating: '4.9', image: 'https://images.unsplash.com/photo-1550547660-d9450f859349?w=400&q=80', subcat: 'Beef' },
-    { id: 'b3', name: 'Plain Vegetable Burger', price: 4500, priceStr: '4,500 RWF', desc: 'Delicious plant-based patty, lettuce, tomato, cucumber, and vegan spread.', rating: '4.6', image: 'https://images.unsplash.com/photo-1585238342024-78d387f4a707?w=400&q=80', subcat: 'Vege' }
+    { id: 'b1', name: 'Chicken Burger', price: 6000, priceStr: '6,000 RWF', desc: 'Crispy fried chicken breast, fresh lettuce, tomato, and chef sauce.', rating: '4.8', image: require('../../assets/images/food_burger.png'), subcat: 'Chicken' },
+    { id: 'b2', name: 'Beef Burger', price: 6000, priceStr: '6,000 RWF', desc: 'Juicy grilled beef patty, melted cheddar cheese, pickles, and burger sauce.', rating: '4.9', image: require('../../assets/images/food_burger.png'), subcat: 'Beef' },
+    { id: 'b3', name: 'Plain Vegetable Burger', price: 4500, priceStr: '4,500 RWF', desc: 'Delicious plant-based patty, lettuce, tomato, cucumber, and vegan spread.', rating: '4.6', image: require('../../assets/images/food_burger.png'), subcat: 'Vege' }
   ],
   Shawarma: [
-    { id: 's1', name: 'Beef Shawarma', price: 6500, priceStr: '6,500 RWF', desc: 'Shredded beef wrap with garlic spread, tahini, and pickles.', rating: '4.8', image: 'https://images.unsplash.com/photo-1648827560875-10eb31de9dd9?w=400&q=80' },
-    { id: 's2', name: 'Chicken Shawarma', price: 7000, priceStr: '7,000 RWF', desc: 'Succulent grilled chicken wrapped in soft pita, garlic sauce, and fries inside.', rating: '4.9', image: 'https://images.unsplash.com/photo-1529042410759-befb1204b468?w=400&q=80' },
-    { id: 's3', name: 'Vegetable Shawarma', price: 4500, priceStr: '4,500 RWF', desc: 'Grilled mixed vegetables, hummus, and tahini wrapped in fresh flatbread.', rating: '4.5', image: 'https://images.unsplash.com/photo-1561758033-d89a9ad46330?w=400&q=80' }
+    { id: 's1', name: 'Beef Shawarma', price: 6500, priceStr: '6,500 RWF', desc: 'Shredded beef wrap with garlic spread, tahini, and pickles.', rating: '4.8', image: require('../../assets/images/food_shawarma.png') },
+    { id: 's2', name: 'Chicken Shawarma', price: 7000, priceStr: '7,000 RWF', desc: 'Succulent grilled chicken wrapped in soft pita, garlic sauce, and fries inside.', rating: '4.9', image: require('../../assets/images/food_shawarma.png') },
+    { id: 's3', name: 'Vegetable Shawarma', price: 4500, priceStr: '4,500 RWF', desc: 'Grilled mixed vegetables, hummus, and tahini wrapped in fresh flatbread.', rating: '4.5', image: require('../../assets/images/food_shawarma.png') }
   ],
   'Fries & Side': [
     { id: 'f1', name: 'Plain Chips', price: 3000, priceStr: '3,000 RWF', desc: 'Thinly sliced, golden-fried potatoes seasoned with salt.', rating: '4.7', image: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=400&q=80' },
@@ -136,7 +136,7 @@ export default function CategoryScreen() {
       <ScrollView contentContainerStyle={[styles.listContent, cartInfo.items.length > 0 && { paddingBottom: 100 }]} showsVerticalScrollIndicator={false}>
         {filteredItems.map((item) => (
           <View key={item.id} style={styles.itemCard}>
-            <Image source={{ uri: item.image }} style={styles.itemImage} />
+            <Image source={typeof item.image === 'string' ? { uri: item.image } : item.image} style={styles.itemImage} />
             <View style={styles.itemInfo}>
               <View style={styles.itemHeaderRow}>
                 <Text style={styles.itemName}>{item.name}</Text>

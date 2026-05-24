@@ -23,6 +23,13 @@ export default function RootLayout() {
         <Stack.Screen name="payment" />
         <Stack.Screen name="tracking" />
         <Stack.Screen name="category/[name]" />
+        <Stack.Screen name="admin/index" />
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="edit-profile" />
+        <Stack.Screen name="favorites" />
+        <Stack.Screen name="notifications" />
+        <Stack.Screen name="help" />
+        <Stack.Screen name="referral" />
         <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal', headerShown: true }} />
       </Stack>
       <StatusBar style="auto" />

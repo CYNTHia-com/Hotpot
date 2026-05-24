@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View, Text, SafeAreaView, TouchableOpacity, Image, Animated, StatusBar, Platform, ActivityIndicator, ScrollView } from 'react-native';
+import { StyleSheet, View, Text, SafeAreaView, TouchableOpacity, Image, Animated, StatusBar, Platform, ActivityIndicator, ScrollView, Alert, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { WebView } from 'react-native-webview';
@@ -22,6 +22,20 @@ export default function TrackingScreen() {
 
   const [currentStep, setCurrentStep] = useState(0);
   const [eta, setEta] = useState(25);
+
+  const handleCallRider = (phone: string = '+250 788 999 888', name: string = 'Emmanuel') => {
+    const url = `tel:${phone}`;
+    Linking.openURL(url).catch(() => {
+      Alert.alert('Calling Rider', `Dialing ${name} (${phone})...`);
+    });
+  };
+
+  const handleMessageRider = (phone: string = '+250 788 999 888', name: string = 'Emmanuel') => {
+    const url = `sms:${phone}`;
+    Linking.openURL(url).catch(() => {
+      Alert.alert('Messaging Rider', `Opening SMS to ${name} (${phone})...`);
+    });
+  };
 
   // Animation values for rider position on the map
   const riderX = useRef(new Animated.Value(30)).current;
@@ -186,10 +200,10 @@ export default function TrackingScreen() {
               </View>
             </View>
             <View style={styles.riderActions}>
-              <TouchableOpacity style={styles.actionButton}>
+              <TouchableOpacity style={styles.actionButton} onPress={() => handleCallRider()}>
                 <Ionicons name="call" size={20} color="#D31E00" />
               </TouchableOpacity>
-              <TouchableOpacity style={styles.actionButton}>
+              <TouchableOpacity style={styles.actionButton} onPress={() => handleMessageRider()}>
                 <Ionicons name="chatbubble" size={20} color="#D31E00" />
               </TouchableOpacity>
             </View>

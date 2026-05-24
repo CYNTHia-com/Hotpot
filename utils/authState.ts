@@ -4,9 +4,9 @@ let state = {
   isLoggedIn: true, // Default to logged in so they see their profile initially
   hasAccount: false,
   user: {
-    name: 'Cynthia Ngabire',
+    name: 'Cynthia Ingabire',
     email: 'cynthia@hotpot.com',
-    phone: '0788123456',
+    phone: '+250796571258',
     avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&q=80'
   }
 };
