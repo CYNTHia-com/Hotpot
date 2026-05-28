@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, ScrollView, Alert, Dimensions, Share } from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, ScrollView, Alert, Dimensions, Share, Clipboard } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
+import * as Linking from 'expo-linking';
 
 const { width } = Dimensions.get('window');
 
@@ -24,13 +25,21 @@ export default function ReferralScreen() {
   ];
 
   const handleCopyCode = () => {
-    Alert.alert('Copied to Clipboard!', `Referral code "${referralCode}" is ready to share!`);
+    const redirectUrl = Linking.createURL('welcome', {
+      queryParams: { code: referralCode },
+    });
+    Clipboard.setString(redirectUrl);
+    Alert.alert('Copied to Clipboard!', `Invite link "${redirectUrl}" copied successfully! Send it to your friend to open the Hotpot app.`);
   };
 
   const handleShare = async () => {
     try {
+      const redirectUrl = Linking.createURL('welcome', {
+        queryParams: { code: referralCode },
+      });
+
       await Share.share({
-        message: `Hey! Order the most delicious wraps and pizzas on Hotpot using my referral code "${referralCode}" and get $10 off your first purchase! 🍕🛵 Download the app today.`,
+        message: `Hey! Order the most delicious wraps and pizzas on Hotpot using my referral code "${referralCode}" and get 10,000 RWF off your first purchase! 🍕🛵\n\nClick this link to open the app: ${redirectUrl}`,
       });
     } catch (error: any) {
       Alert.alert('Error', error.message);

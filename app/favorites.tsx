@@ -24,7 +24,7 @@ export default function FavoritesScreen() {
       price: '4,500 RWF',
       rating: '4.9',
       deliveryTime: '20-30 min',
-      image: 'https://images.unsplash.com/photo-1529042410759-befb1204b468?w=300&q=80',
+      image: require('../assets/images/beefshawarma.png'),
     },
     {
       id: 'fav-2',
@@ -90,7 +90,7 @@ export default function FavoritesScreen() {
 
   const renderFavoriteCard = ({ item }: { item: FavoriteItem }) => (
     <View style={styles.card}>
-      <Image source={{ uri: item.image }} style={{ width: '100%', height: 160, backgroundColor: '#F5F5F5' }} />
+      <Image source={typeof item.image === 'string' ? { uri: item.image } : item.image} style={{ width: '100%', height: 160, backgroundColor: '#F5F5F5' }} />
       
       {/* Heart Toggle */}
       <TouchableOpacity 

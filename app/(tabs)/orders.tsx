@@ -30,7 +30,7 @@ const PAST_ORDERS = [
     price: '6,500 RWF',
     status: 'Delivered',
     date: '15 May 2026, 12:30 PM',
-    image: 'https://images.unsplash.com/photo-1648827560875-10eb31de9dd9?w=400&q=80',
+    image: require('../../assets/images/beefshawarma.png'),
   },
   {
     id: 'HP-6120',
@@ -72,7 +72,7 @@ export default function OrdersScreen() {
               </View>
 
               <View style={styles.cardBody}>
-                <Image source={{ uri: order.image }} style={styles.itemImage} />
+                <Image source={typeof order.image === 'string' ? { uri: order.image } : order.image} style={styles.itemImage} />
                 <View style={styles.itemDetails}>
                   <Text style={styles.itemName}>{order.itemName}</Text>
                   <Text style={styles.itemPrice}>{order.price}</Text>
@@ -104,7 +104,7 @@ export default function OrdersScreen() {
             const isCancelled = order.status === 'Cancelled';
             return (
               <View key={order.id} style={styles.historyCard}>
-                <Image source={{ uri: order.image }} style={styles.historyImage} />
+                 <Image source={typeof order.image === 'string' ? { uri: order.image } : order.image} style={styles.historyImage} />
                 <View style={styles.historyDetails}>
                   <View style={styles.historyHeader}>
                     <Text style={styles.historyItemName}>{order.itemName}</Text>

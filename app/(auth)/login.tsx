@@ -1,5 +1,5 @@
-import React from 'react';
-import {StyleSheet, Image,Text,TextInput,TouchableOpacity,SafeAreaView,ScrollView,Dimensions,StatusBar, View} from 'react-native';
+import React, { useState, useRef } from 'react';
+import {StyleSheet, Image,Text,TextInput,TouchableOpacity,SafeAreaView,ScrollView,Dimensions,StatusBar, View, KeyboardAvoidingView, Platform} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { Link, useRouter } from 'expo-router';
@@ -8,11 +8,18 @@ import { authState } from '../../utils/authState';
 const { width } = Dimensions.get('window');
 export default function LoginScreen() {
   const router = useRouter();
+  const [contactInfo, setContactInfo] = useState('');
+  const [password, setPassword] = useState('');
+  const passwordRef = useRef<TextInput>(null);
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" />
-      <ScrollView contentContainerStyle={styles.scrollContent} bounces={false}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1 }}
+      >
+        <ScrollView contentContainerStyle={styles.scrollContent} bounces={false} keyboardShouldPersistTaps="handled">
         {/* Header Section */}
         <View style={styles.header}>
           <View style={styles.headerBackground}>
@@ -41,6 +48,10 @@ export default function LoginScreen() {
               placeholder="Phone number or Email"
               placeholderTextColor="#999"
               keyboardType="email-address"
+              value={contactInfo}
+              onChangeText={setContactInfo}
+              returnKeyType="next"
+              onSubmitEditing={() => passwordRef.current?.focus()}
             />
           </View>
 
@@ -49,10 +60,14 @@ export default function LoginScreen() {
               <Ionicons name="lock-closed-outline" size={24} color="#333" />
             </View>
             <TextInput
+              ref={passwordRef}
               style={styles.input}
               placeholder="Password"
               placeholderTextColor="#999"
               secureTextEntry
+              value={password}
+              onChangeText={setPassword}
+              returnKeyType="done"
             />
           </View>
 
@@ -63,7 +78,16 @@ export default function LoginScreen() {
           <TouchableOpacity 
             style={styles.loginButton} 
             onPress={() => {
-              authState.set({ isLoggedIn: true });
+              const updatedUser = {
+                name: 'Cynthia Ingabire',
+                email: contactInfo.includes('@') ? contactInfo.trim() : 'cynthia@hotpot.com',
+                phone: !contactInfo.includes('@') ? contactInfo.trim() : '+250796571258',
+                avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&q=80'
+              };
+              authState.set({ 
+                isLoggedIn: true,
+                user: updatedUser
+              });
               router.replace('/(tabs)');
             }}
           >
@@ -79,7 +103,8 @@ export default function LoginScreen() {
             </Link>
           </View>
         </View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

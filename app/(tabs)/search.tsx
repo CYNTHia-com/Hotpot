@@ -2,41 +2,47 @@ import React, { useState, useEffect } from 'react';
 import { StyleSheet, View, Text, Image, SafeAreaView, ScrollView, TouchableOpacity, StatusBar, TextInput } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { cartState } from '../../utils/cartState';
+import { languageState, LanguageCode } from '../../utils/languageState';
 
 const BURGER_FILTERS = ['All Burgers', 'Beef', 'Chicken', 'Vegan'];
 const SHAWARMA_FILTERS = ['All Wraps', 'Popular', 'Deals'];
-const ALL_FILTERS = ['All Items', 'Burgers', 'Shawarmas', 'Trending'];
+const PIZZA_FILTERS = ['All Pizzas', 'Meaty', 'Cheesy', 'Vegetarian'];
+const ALL_FILTERS = ['All Items', 'Burgers', 'Shawarmas', 'Pizzas', 'Trending'];
 
 const BURGERS = [
   {
     id: 'b1',
     name: 'Chicken Burger',
-    price: '6000 rwf',
+    price: '6,000 rwf',
     rating: '4.8 (120+)',
     description: 'Crispy fried chicken breast, fresh lettuce, tomato, and zesty mayo on a toasted bun.',
     image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600&q=80',
     isVegan: false,
-    type: 'burger'
+    type: 'burger',
+    buttonColor: '#D31E00'
   },
   {
     id: 'b2',
     name: 'Beef Burger',
-    price: '6000 rwf',
+    price: '6,000 rwf',
     rating: '4.9 (240+)',
     description: 'Juicy gourmet beef patty with melted cheese, fresh lettuce, and onions on a brioche bun.',
     image: 'https://images.unsplash.com/photo-1550547660-d9450f859349?w=600&q=80',
     isVegan: false,
-    type: 'burger'
+    type: 'burger',
+    buttonColor: '#A83B1E'
   },
   {
     id: 'b3',
     name: 'Plain Vegetable Burger',
-    price: '4500 rwf',
+    price: '4,500 rwf',
     rating: '4.7 (85+)',
     description: 'Plant-based patty served with fresh avocado, sprouts, and a light herb dressing.',
     image: 'https://images.unsplash.com/photo-1585238342024-78d387f4a707?w=600&q=80',
     isVegan: true,
-    type: 'burger'
+    type: 'burger',
+    buttonColor: '#A83B1E'
   },
 ];
 
@@ -47,7 +53,7 @@ const SHAWARMAS = [
     price: '6,500 RWF',
     rating: '4.8',
     description: 'Juicy gourmet beef shawarma with fresh vegetables and signature tahini sauce.',
-    image: 'https://images.unsplash.com/photo-1648827560875-10eb31de9dd9?w=600&q=80',
+    image: require('../../assets/images/beefshawarma.png'),
     isVegan: false,
     type: 'shawarma'
   },
@@ -73,7 +79,94 @@ const SHAWARMAS = [
   }
 ];
 
-const ALL_ITEMS = [...BURGERS, ...SHAWARMAS];
+const PIZZAS = [
+  {
+    id: 'p1',
+    name: 'Margherita Pizza',
+    price: '9,000 RWF',
+    rating: '4.8 (150+)',
+    description: 'A timeless classic featuring our house-made tomato sauce, fresh buffalo mozzarella, and aromatic basil leaves.',
+    image: 'https://images.unsplash.com/photo-1604068549290-dea0e4a305ca?w=600&q=80',
+    isVegan: false,
+    type: 'pizza',
+    isCheesy: true,
+    isVegetarian: true,
+    isMeaty: false,
+    tags: ['Cheese', 'Tomatoes']
+  },
+  {
+    id: 'p2',
+    name: 'Bolognese Pizza',
+    price: '11,000 RWF',
+    rating: '4.7 (95+)',
+    description: 'Hearty and satisfying, topped with slow-cooked beef ragu, rich tomato sauce, and a generous layer of melted cheese.',
+    image: 'https://images.unsplash.com/photo-1593560708920-61dd98c46a4e?w=600&q=80',
+    isVegan: false,
+    type: 'pizza',
+    isCheesy: true,
+    isVegetarian: false,
+    isMeaty: true,
+    tags: ['Cheese', 'Beef']
+  },
+  {
+    id: 'p3',
+    name: 'BBQ Chicken Pizza',
+    price: '11,000 RWF',
+    rating: '4.9 (180+)',
+    description: 'Tender grilled chicken tossed in smoky BBQ sauce, paired with red onions and premium mozzarella cheese.',
+    image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600&q=80',
+    isVegan: false,
+    type: 'pizza',
+    isCheesy: true,
+    isVegetarian: false,
+    isMeaty: true,
+    tags: ['Cheese', 'Chicken']
+  },
+  {
+    id: 'p4',
+    name: 'Vegetable Pizza',
+    price: '11,000 RWF',
+    rating: '4.6 (70+)',
+    description: 'A garden-fresh medley of crisp bell peppers, black olives, sliced mushrooms, and farm-fresh garden vegetables.',
+    image: 'https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?w=600&q=80',
+    isVegan: false,
+    type: 'pizza',
+    isCheesy: true,
+    isVegetarian: true,
+    isMeaty: false,
+    tags: ['Cheese', 'Vegetables']
+  },
+  {
+    id: 'p5',
+    name: 'Four Seasons Pizza',
+    price: '11,000 RWF',
+    rating: '4.8 (110+)',
+    description: 'The ultimate feast: a delicious quartering of beef, spicy sausage, tender chicken, and savory mushrooms.',
+    image: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=600&q=80',
+    isVegan: false,
+    type: 'pizza',
+    isCheesy: false,
+    isVegetarian: false,
+    isMeaty: true,
+    tags: ['Beef', 'Sausage', 'Chicken']
+  },
+  {
+    id: 'p6',
+    name: 'Pepperoni Pizza',
+    price: '11,000 RWF',
+    rating: '4.8 (210+)',
+    description: 'Generous layers of premium spicy pepperoni slices on top of our signature gooey cheese blend.',
+    image: 'https://images.unsplash.com/photo-1628840042765-356cda07504e?w=600&q=80',
+    isVegan: false,
+    type: 'pizza',
+    isCheesy: true,
+    isVegetarian: false,
+    isMeaty: true,
+    tags: ['Cheese', 'Pepperoni']
+  }
+];
+
+const ALL_ITEMS = [...BURGERS, ...SHAWARMAS, ...PIZZAS];
 
 export default function SearchScreen() {
   const router = useRouter();
@@ -82,6 +175,31 @@ export default function SearchScreen() {
   const [currentCategory, setCurrentCategory] = useState('All');
   const [activeFilter, setActiveFilter] = useState('All Items');
   const [localSearchText, setLocalSearchText] = useState('');
+  const [cartInfo, setCartInfo] = useState(cartState.get());
+  const [activeLang, setActiveLang] = useState<LanguageCode>(languageState.get().language);
+
+  useEffect(() => {
+    const unsubscribeCart = cartState.subscribe((state) => {
+      setCartInfo(state);
+    });
+    const unsubscribeLang = languageState.subscribe((state) => {
+      setActiveLang(state.language);
+    });
+    return () => {
+      unsubscribeCart();
+      unsubscribeLang();
+    };
+  }, []);
+
+  const handleAddToCart = (item: any) => {
+    cartState.addToCart({
+      id: item.id,
+      name: item.name,
+      price: item.price,
+      image: item.image
+    });
+    router.push('/(tabs)/cart');
+  };
 
   useEffect(() => {
     if (query && typeof query === 'string') {
@@ -97,12 +215,22 @@ export default function SearchScreen() {
     const lowerQuery = text.toLowerCase();
     setLocalSearchText(text);
 
-    if (lowerQuery.includes('burger')) {
+    const isBurgerQuery = lowerQuery.includes('burger') || 
+                          ['burger', 'chicken burger', 'beef burger', 'vegetable burger'].some(kw => lowerQuery.includes(kw));
+    const isShawarmaQuery = lowerQuery.includes('shawarma') || 
+                            ['shawarma', 'wrap', 'chicken shawarma', 'beef shawarma', 'vegetable shawarma'].some(kw => lowerQuery.includes(kw));
+    const isPizzaQuery = lowerQuery.includes('pizza') || 
+                         ['pizza', 'margherita', 'bolognese', 'bbq', 'seasons', 'pepperoni', 'four seasons'].some(kw => lowerQuery.includes(kw));
+
+    if (isBurgerQuery) {
       setCurrentCategory('Burgers');
       setActiveFilter('All Burgers');
-    } else if (lowerQuery.includes('shawarma')) {
+    } else if (isShawarmaQuery) {
       setCurrentCategory('Shawarma');
       setActiveFilter('All Wraps');
+    } else if (isPizzaQuery) {
+      setCurrentCategory('Pizzas');
+      setActiveFilter('All Pizzas');
     } else if (lowerQuery.trim() === '') {
       setCurrentCategory('All');
       setActiveFilter('All Items');
@@ -118,10 +246,66 @@ export default function SearchScreen() {
   };
 
   const isShawarma = currentCategory === 'Shawarma';
+  const isPizza = currentCategory === 'Pizzas';
   const isAll = currentCategory === 'All';
   
-  const data = isAll ? ALL_ITEMS : (isShawarma ? SHAWARMAS : BURGERS);
-  const filters = isAll ? ALL_FILTERS : (isShawarma ? SHAWARMA_FILTERS : BURGER_FILTERS);
+  // 1. Get raw category data
+  const categoryData = isAll 
+    ? ALL_ITEMS 
+    : (isShawarma ? SHAWARMAS : (isPizza ? PIZZAS : BURGERS));
+    
+  // 2. Filter by search text query
+  const queriedData = categoryData.filter(item => {
+    if (!localSearchText || localSearchText.trim() === '') return true;
+    const searchLower = localSearchText.toLowerCase();
+    
+    const nameMatch = item.name.toLowerCase().includes(searchLower);
+    const descMatch = item.description.toLowerCase().includes(searchLower);
+    const typeMatch = item.type.toLowerCase().includes(searchLower);
+    
+    return nameMatch || descMatch || typeMatch;
+  });
+
+  // 3. Filter by active filter chip
+  const data = queriedData.filter(item => {
+    if (activeFilter === 'All Items' || activeFilter === 'All Burgers' || activeFilter === 'All Wraps' || activeFilter === 'All Pizzas') {
+      return true;
+    }
+    
+    if (isAll) {
+      if (activeFilter === 'Burgers') return item.type === 'burger';
+      if (activeFilter === 'Shawarmas') return item.type === 'shawarma';
+      if (activeFilter === 'Pizzas') return item.type === 'pizza';
+      if (activeFilter === 'Trending') {
+        const ratingNum = parseFloat(item.rating);
+        return ratingNum >= 4.8;
+      }
+    } else if (isShawarma) {
+      if (activeFilter === 'Popular') {
+        const ratingNum = parseFloat(item.rating);
+        return ratingNum >= 4.8;
+      }
+      if (activeFilter === 'Deals') {
+        const priceNum = parseInt(item.price.replace(/[^0-9]/g, ''));
+        return priceNum <= 6500;
+      }
+    } else if (isPizza) {
+      const p = item as any;
+      if (activeFilter === 'Meaty') return p.isMeaty;
+      if (activeFilter === 'Cheesy') return p.isCheesy;
+      if (activeFilter === 'Vegetarian') return p.isVegetarian;
+    } else { // Burgers
+      if (activeFilter === 'Beef') return item.name.toLowerCase().includes('beef');
+      if (activeFilter === 'Chicken') return item.name.toLowerCase().includes('chicken');
+      if (activeFilter === 'Vegan') return item.isVegan;
+    }
+    
+    return true;
+  });
+
+  const filters = isAll 
+    ? ALL_FILTERS 
+    : (isShawarma ? SHAWARMA_FILTERS : (isPizza ? PIZZA_FILTERS : BURGER_FILTERS));
 
   return (
     <SafeAreaView style={styles.container}>
@@ -133,7 +317,7 @@ export default function SearchScreen() {
           <TouchableOpacity onPress={() => router.push('/(tabs)')} style={styles.iconButton}>
             <Ionicons name="arrow-back" size={24} color="#A83B1E" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>{isAll ? 'Search All' : currentCategory}</Text>
+          <Text style={styles.headerTitle}>{isAll ? languageState.t('search_all', 'Search All', activeLang) : currentCategory}</Text>
         </View>
         <View style={styles.headerRight}>
           <TouchableOpacity style={styles.iconButton}>
@@ -142,12 +326,11 @@ export default function SearchScreen() {
         </View>
       </View>
 
-      {/* Search Input */}
       <View style={styles.searchContainer}>
         <Ionicons name="search-outline" size={20} color="#999" style={styles.searchIcon} />
         <TextInput 
           style={styles.searchInput}
-          placeholder="Search for food..."
+          placeholder={languageState.t('search_for_food', 'Search for food...', activeLang)}
           placeholderTextColor="#999"
           value={localSearchText}
           onChangeText={setLocalSearchText}
@@ -155,7 +338,7 @@ export default function SearchScreen() {
           returnKeyType="search"
         />
         <TouchableOpacity onPress={handleLocalSearch} style={styles.searchButtonSubmit}>
-          <Text style={styles.searchButtonSubmitText}>Search</Text>
+          <Text style={styles.searchButtonSubmitText}>{languageState.t('search', 'Search', activeLang)}</Text>
         </TouchableOpacity>
       </View>
 
@@ -184,7 +367,7 @@ export default function SearchScreen() {
             return (
               <View key={item.id} style={styles.foodCard}>
                 <View style={styles.imageContainer}>
-                  <Image source={{ uri: item.image }} style={styles.foodImage} resizeMode="cover" />
+                  <Image source={typeof item.image === 'string' ? { uri: item.image } : item.image} style={styles.foodImage} resizeMode="cover" />
                   {!isItemShawarma && (
                     <TouchableOpacity style={styles.favoriteButton}>
                       <Ionicons name="heart" size={20} color="#A83B1E" />
@@ -211,7 +394,7 @@ export default function SearchScreen() {
                     </View>
                   )}
                   
-                  {!isItemShawarma && (
+                  {!isItemShawarma && !item.isVegan && (
                     <View style={styles.ratingRow}>
                       <Ionicons name="star" size={14} color="#FFB800" />
                       <Text style={styles.ratingText}>{item.rating}</Text>
@@ -219,16 +402,26 @@ export default function SearchScreen() {
                   )}
                   
                   <Text style={styles.description}>{item.description}</Text>
+
+                  {(item as any).tags && (
+                    <View style={styles.tagsContainer}>
+                      {(item as any).tags.map((tag: string) => (
+                        <View key={tag} style={styles.tagChip}>
+                          <Text style={styles.tagText}>{tag.toUpperCase()}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  )}
                   
                   <TouchableOpacity 
-                    style={styles.addToCartButton}
-                    onPress={() => router.push({
-                      pathname: '/payment',
-                      params: { itemName: encodeURIComponent(item.name), itemPrice: encodeURIComponent(item.price) }
-                    })}
+                    style={[
+                      styles.addToCartButton, 
+                      (item as any).buttonColor ? { backgroundColor: (item as any).buttonColor } : null
+                    ]}
+                    onPress={() => handleAddToCart(item)}
                   >
                     <Ionicons name="cart-outline" size={20} color="#fff" style={styles.cartIcon} />
-                    <Text style={styles.addToCartText}>Add to Cart</Text>
+                    <Text style={styles.addToCartText}>{languageState.t('add_to_cart', 'Add to Cart', activeLang)}</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -238,14 +431,6 @@ export default function SearchScreen() {
 
       </ScrollView>
 
-      {/* Floating Basket */}
-      <TouchableOpacity style={styles.floatingBasket}>
-        <View style={styles.basketIconContainer}>
-          <Text style={styles.basketBadge}>2</Text>
-        </View>
-        <Text style={styles.basketTextLeft}>View Basket</Text>
-        <Text style={styles.basketTextRight}>12,000 RWF</Text>
-      </TouchableOpacity>
     </SafeAreaView>
   );
 }
@@ -469,41 +654,76 @@ const styles = StyleSheet.create({
     bottom: 20,
     left: 20,
     right: 20,
-    backgroundColor: '#1A1A1A', 
-    borderRadius: 12,
-    height: 60,
+    backgroundColor: '#111111',
+    borderRadius: 28,
+    height: 56,
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.3,
-    shadowRadius: 8,
+    shadowRadius: 10,
     elevation: 8,
   },
-  basketIconContainer: {
-    backgroundColor: '#D31E00',
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+  basketLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  basketIconBg: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 10,
   },
-  basketBadge: {
-    color: '#fff',
-    fontSize: 12,
+  badgeCount: {
+    position: 'absolute',
+    top: -5,
+    right: -5,
+    backgroundColor: '#D31E00',
+    borderRadius: 8,
+    minWidth: 16,
+    height: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  badgeText: {
+    color: '#FFFFFF',
+    fontSize: 9,
     fontWeight: 'bold',
   },
-  basketTextLeft: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-    flex: 1,
+  basketText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: 'bold',
   },
-  basketTextRight: {
-    color: '#fff',
+  basketPrice: {
+    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  tagsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: 6,
+    marginBottom: 12,
+  },
+  tagChip: {
+    backgroundColor: '#F5F5F5',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
+    marginRight: 6,
+    marginBottom: 4,
+  },
+  tagText: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    color: '#777777',
   },
 });

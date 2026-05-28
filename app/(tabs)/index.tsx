@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { StyleSheet, View, Text, Image, SafeAreaView, ScrollView, Dimensions, TouchableOpacity, TextInput, StatusBar, ActivityIndicator } from 'react-native';
+import { StyleSheet, View, Text, Image, SafeAreaView, ScrollView, Dimensions, TouchableOpacity, TextInput, StatusBar, ActivityIndicator, Modal } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { languageState, LanguageCode } from '../../utils/languageState';
 import { authState } from '../../utils/authState';
 import { cartState } from '../../utils/cartState';
 import { locationState } from '../../utils/locationState';
@@ -12,9 +13,10 @@ const { width } = Dimensions.get('window');
 const CATEGORIES = [
   { id: '1', name: 'Pizza', iconType: 'material', icon: 'pizza' },
   { id: '2', name: 'Burger', iconType: 'material', icon: 'hamburger' },
-  { id: '3', name: 'Shawarma', iconType: 'image', icon: require('../../assets/images/shawa.png') },
+  { id: '3', name: 'Shawarma', iconType: 'image', icon: require('../../assets/images/shawarma.png') },
   { id: '4', name: 'Fries & Side', iconType: 'material', icon: 'silverware-fork-knife' },
   { id: '5', name: 'Chicken', iconType: 'material', icon: 'food-drumstick' },
+  { id: '6', name: 'Main Dishes', iconType: 'image', icon: require('../../assets/images/main.png') },
 ];
 
 const POPULAR_ITEMS = [
@@ -36,6 +38,15 @@ const POPULAR_ITEMS = [
     price: '7,000 RWF',
     image: require('../../assets/images/food_shawarma.png'),
   },
+  {
+    id: 'p5',
+    name: 'Crispy Wings Basket',
+    rating: '4.9',
+    time: '20 min',
+    fee: '1,500 RWF',
+    price: '8,000 RWF',
+    image: require('../../assets/images/pop.png'),
+  },
 ];
 
 const INITIAL_MENU_ITEMS = [
@@ -51,7 +62,7 @@ const INITIAL_MENU_ITEMS = [
     name: 'Beef Cheese Potatoes',
     description: 'Golden fries topped with juicy, savory roast beef, and...',
     price: '7,000 RWF',
-    image: 'https://images.unsplash.com/photo-1576107248962-1262d96c97a5?w=400&q=80',
+    image: require('../../assets/images/potatoes.png'),
   },
   {
     id: 'f1',
@@ -79,9 +90,16 @@ const MORE_MENU_ITEMS = [
   },
 ];
 
+const isCloseToBottom = ({ layoutMeasurement, contentOffset, contentSize }: any) => {
+  const paddingToBottom = 100; // Trigger loading 100px before reaching the exact bottom
+  return layoutMeasurement.height + contentOffset.y >= contentSize.height - paddingToBottom;
+};
+
 export default function HomeScreen() {
   const router = useRouter();
   const [activeCategory, setActiveCategory] = useState('Pizza');
+  const [isCategoriesModalVisible, setIsCategoriesModalVisible] = useState(false);
+  const [isPopularModalVisible, setIsPopularModalVisible] = useState(false);
   const [activeTab, setActiveTab] = useState('All');
   const [menuItems, setMenuItems] = useState(INITIAL_MENU_ITEMS);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -90,6 +108,7 @@ export default function HomeScreen() {
   const [session, setSession] = useState(authState.get());
   const [currentLocation, setCurrentLocation] = useState(locationState.get());
   const [cartInfo, setCartInfo] = useState(cartState.get());
+  const [activeLang, setActiveLang] = useState<LanguageCode>(languageState.get().language);
 
   useEffect(() => {
     const unsubscribeAuth = authState.subscribe((state) => {
@@ -101,10 +120,14 @@ export default function HomeScreen() {
     const unsubscribeCart = cartState.subscribe((state) => {
       setCartInfo(state);
     });
+    const unsubscribeLang = languageState.subscribe((state) => {
+      setActiveLang(state.language);
+    });
     return () => {
       unsubscribeAuth();
       unsubscribeLoc();
       unsubscribeCart();
+      unsubscribeLang();
     };
   }, []);
 
@@ -140,7 +163,7 @@ export default function HomeScreen() {
       <View style={styles.header}>
         {/* Left Side: Delivery Address Selection */}
         <TouchableOpacity style={styles.deliverySelector} onPress={() => router.push('/welcome')}>
-          <Text style={styles.deliveryLabel}>Deliver to</Text>
+          <Text style={styles.deliveryLabel}>{languageState.t('deliver_to', 'Deliver to', activeLang)}</Text>
           <View style={styles.deliveryLocationRow}>
             <Ionicons name="location" size={16} color="#D31E00" />
             <Text style={styles.deliveryLocationText}>{currentLocation}</Text>
@@ -176,14 +199,25 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={[styles.scrollContent, cartInfo.items.length > 0 && { paddingBottom: 100 }]} showsVerticalScrollIndicator={false}>
+      <ScrollView 
+        contentContainerStyle={[styles.scrollContent, cartInfo.items.length > 0 && { paddingBottom: 100 }]} 
+        showsVerticalScrollIndicator={false}
+        onScroll={({ nativeEvent }) => {
+          if (isCloseToBottom(nativeEvent)) {
+            if (hasMore && !isLoadingMore) {
+              handleLoadMore();
+            }
+          }
+        }}
+        scrollEventThrottle={250}
+      >
         
         {/* Search Bar */}
         <View style={styles.searchContainer}>
           <Ionicons name="search-outline" size={20} color="#999" style={styles.searchIcon} />
           <TextInput 
             style={styles.searchInput}
-            placeholder="What would you like to eat today?"
+            placeholder={languageState.t('search_placeholder', 'What would you like to eat today?', activeLang)}
             placeholderTextColor="#999"
             value={searchText}
             onChangeText={setSearchText}
@@ -191,7 +225,7 @@ export default function HomeScreen() {
             returnKeyType="search"
           />
           <TouchableOpacity onPress={handleSearchSubmit} style={styles.searchButtonSubmit}>
-            <Text style={styles.searchButtonSubmitText}>Search</Text>
+            <Text style={styles.searchButtonSubmitText}>{languageState.t('search', 'Search', activeLang)}</Text>
           </TouchableOpacity>
         </View>
 
@@ -199,11 +233,11 @@ export default function HomeScreen() {
         <View style={styles.promoBanner}>
           <View style={styles.promoContent}>
             <View style={styles.promoBadge}>
-              <Text style={styles.promoBadgeText}>Limited Offer</Text>
+              <Text style={styles.promoBadgeText}>{languageState.t('limited_offer', 'Limited Offer', activeLang)}</Text>
             </View>
             <Text style={styles.promoTitle}>Buy 1 Get 1{'\n'}Free Pizza</Text>
             <TouchableOpacity style={styles.orderNowButton} onPress={() => router.push({ pathname: '/category/[name]', params: { name: 'Pizza' } })}>
-              <Text style={styles.orderNowText}>Order Now</Text>
+              <Text style={styles.orderNowText}>{languageState.t('order_now', 'Order Now', activeLang)}</Text>
             </TouchableOpacity>
           </View>
           <Image 
@@ -215,8 +249,10 @@ export default function HomeScreen() {
 
         {/* Categories */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Categories</Text>
-          <TouchableOpacity><Text style={styles.seeAllText}>See All</Text></TouchableOpacity>
+          <Text style={styles.sectionTitle}>{languageState.t('categories', 'Categories', activeLang)}</Text>
+          <TouchableOpacity onPress={() => setIsCategoriesModalVisible(true)}>
+            <Text style={styles.seeAllText}>{languageState.t('see_all', 'See All', activeLang)}</Text>
+          </TouchableOpacity>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoriesList}>
           {CATEGORIES.map((cat) => {
@@ -260,8 +296,10 @@ export default function HomeScreen() {
 
         {/* Most Popular */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Most Popular</Text>
-          <TouchableOpacity><Text style={styles.seeAllText}>See All</Text></TouchableOpacity>
+          <Text style={styles.sectionTitle}>{languageState.t('most_popular', 'Most Popular', activeLang)}</Text>
+          <TouchableOpacity onPress={() => setIsPopularModalVisible(true)}>
+            <Text style={styles.seeAllText}>{languageState.t('see_all', 'See All', activeLang)}</Text>
+          </TouchableOpacity>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.popularList}>
           {POPULAR_ITEMS.map((item) => (
@@ -293,7 +331,7 @@ export default function HomeScreen() {
 
         {/* Full Menu */}
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Full Menu</Text>
+          <Text style={styles.sectionTitle}>{languageState.t('full_menu', 'Full Menu', activeLang)}</Text>
         </View>
         <View style={styles.menuTabs}>
           {['All', 'Pizza', 'Burger', 'Main Dishes'].map((tab) => (
@@ -330,17 +368,12 @@ export default function HomeScreen() {
         </View>
 
         {/* Load More Button */}
-        {hasMore && (
+        {hasMore && !isLoadingMore && (
           <TouchableOpacity 
             style={styles.loadMoreButton} 
             onPress={handleLoadMore}
-            disabled={isLoadingMore}
           >
-            {isLoadingMore ? (
-              <ActivityIndicator color="#D31E00" />
-            ) : (
-              <Text style={styles.loadMoreText}>Load More</Text>
-            )}
+            <Text style={styles.loadMoreText}>Load More</Text>
           </TouchableOpacity>
         )}
 
@@ -362,11 +395,114 @@ export default function HomeScreen() {
                 </Text>
               </View>
             </View>
-            <Text style={styles.basketText}>View Basket</Text>
+            <Text style={styles.basketText}>{languageState.t('view_basket', 'View Basket', activeLang)}</Text>
           </View>
           <Text style={styles.basketPrice}>{cartInfo.total.toLocaleString()} RWF</Text>
         </TouchableOpacity>
       )}
+
+      {/* See All Categories Modal */}
+      <Modal
+        visible={isCategoriesModalVisible}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setIsCategoriesModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>All Categories</Text>
+              <TouchableOpacity onPress={() => setIsCategoriesModalVisible(false)}>
+                <Ionicons name="close" size={24} color="#333" />
+              </TouchableOpacity>
+            </View>
+            
+            <ScrollView contentContainerStyle={styles.modalGrid}>
+              {CATEGORIES.map((cat) => (
+                <TouchableOpacity
+                  key={cat.id}
+                  style={styles.gridItem}
+                  onPress={() => {
+                    setIsCategoriesModalVisible(false);
+                    router.push({ pathname: '/category/[name]', params: { name: cat.name } });
+                  }}
+                >
+                  <View style={styles.gridIconContainer}>
+                    {cat.iconType === 'image' ? (
+                      <Image 
+                        source={cat.icon as any} 
+                        style={{ width: 50, height: 50, borderRadius: 25 }} 
+                        resizeMode="contain"
+                      />
+                    ) : cat.iconType === 'material' ? (
+                      <MaterialCommunityIcons 
+                        name={cat.icon as any} 
+                        size={32} 
+                        color="#D31E00" 
+                      />
+                    ) : (
+                      <Ionicons 
+                        name={cat.icon as any} 
+                        size={30} 
+                        color="#D31E00" 
+                      />
+                    )}
+                  </View>
+                  <Text style={styles.gridText}>{cat.name}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+      {/* See All Popular Items Modal */}
+      <Modal
+        visible={isPopularModalVisible}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setIsPopularModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Most Popular Items</Text>
+              <TouchableOpacity onPress={() => setIsPopularModalVisible(false)}>
+                <Ionicons name="close" size={24} color="#333" />
+              </TouchableOpacity>
+            </View>
+            
+            <ScrollView contentContainerStyle={styles.popularModalList} showsVerticalScrollIndicator={false}>
+              {POPULAR_ITEMS.map((item) => (
+                <View key={item.id} style={styles.popModalCard}>
+                  <Image source={typeof item.image === 'string' ? { uri: item.image } : item.image} style={styles.popModalImage} />
+                  <View style={styles.popModalInfo}>
+                    <View style={styles.popModalHeaderRow}>
+                      <Text style={styles.popModalName}>{item.name}</Text>
+                      <View style={styles.popModalRatingBadge}>
+                        <Ionicons name="star" size={12} color="#FFB800" />
+                        <Text style={styles.popModalRatingText}>{item.rating}</Text>
+                      </View>
+                    </View>
+                    <Text style={styles.popModalDetails}>{item.time} • Delivery Fee: {item.fee}</Text>
+                    <View style={styles.popModalFooter}>
+                      <Text style={styles.popModalPrice}>{item.price}</Text>
+                      <TouchableOpacity 
+                        style={styles.popModalAddButton}
+                        onPress={() => {
+                          handleAddToCart(item);
+                        }}
+                      >
+                        <Ionicons name="add" size={16} color="#fff" />
+                        <Text style={styles.popModalAddText}>Add</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
 
     </SafeAreaView>
   );
@@ -844,5 +980,149 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    maxHeight: '80%',
+    padding: 20,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: '#EEEEEE',
+    paddingBottom: 15,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#1A1A1A',
+  },
+  modalGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-start',
+    paddingBottom: 40,
+  },
+  gridItem: {
+    width: '30%',
+    alignItems: 'center',
+    marginBottom: 25,
+    marginHorizontal: '1.6%',
+  },
+  gridIconContainer: {
+    width: 70,
+    height: 70,
+    borderRadius: 20,
+    backgroundColor: '#F8F9FA',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: '#EEEEEE',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  gridText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#333333',
+    textAlign: 'center',
+  },
+  popularModalList: {
+    paddingBottom: 40,
+  },
+  popModalCard: {
+    flexDirection: 'row',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 12,
+    marginBottom: 15,
+    borderWidth: 1,
+    borderColor: '#EEEEEE',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+    alignItems: 'center',
+  },
+  popModalImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 12,
+  },
+  popModalInfo: {
+    flex: 1,
+    marginLeft: 15,
+    justifyContent: 'space-between',
+  },
+  popModalHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  popModalName: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#1A1A1A',
+    flex: 1,
+    marginRight: 5,
+  },
+  popModalRatingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF8EB',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  popModalRatingText: {
+    fontSize: 11,
+    fontWeight: 'bold',
+    color: '#B7791F',
+    marginLeft: 3,
+  },
+  popModalDetails: {
+    fontSize: 12,
+    color: '#666666',
+    marginBottom: 8,
+  },
+  popModalFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  popModalPrice: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#D31E00',
+  },
+  popModalAddButton: {
+    backgroundColor: '#D31E00',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+  },
+  popModalAddText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: 'bold',
+    marginLeft: 4,
   },
 });

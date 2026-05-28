@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { cartState, CartItem } from '../../utils/cartState';
 import { locationState } from '../../utils/locationState';
+import { languageState, LanguageCode } from '../../utils/languageState';
 
 export default function CartScreen() {
   const router = useRouter();
@@ -12,6 +13,7 @@ export default function CartScreen() {
   const [couponCode, setCouponCode] = useState('');
   const [couponApplied, setCouponApplied] = useState(false);
   const [discount, setDiscount] = useState(0);
+  const [activeLang, setActiveLang] = useState<LanguageCode>(languageState.get().language);
 
   useEffect(() => {
     const unsubscribeCart = cartState.subscribe((state) => {
@@ -20,9 +22,13 @@ export default function CartScreen() {
     const unsubscribeLoc = locationState.subscribe((loc) => {
       setLocation(loc);
     });
+    const unsubscribeLang = languageState.subscribe((state) => {
+      setActiveLang(state.language);
+    });
     return () => {
       unsubscribeCart();
       unsubscribeLoc();
+      unsubscribeLang();
     };
   }, []);
 
@@ -61,15 +67,15 @@ export default function CartScreen() {
           <View style={styles.emptyIconContainer}>
             <Ionicons name="cart-outline" size={80} color="#D31E00" />
           </View>
-          <Text style={styles.emptyTitle}>Your Cart is Empty</Text>
+          <Text style={styles.emptyTitle}>{languageState.t('cart_empty', 'Your Cart is Empty', activeLang)}</Text>
           <Text style={styles.emptySubtitle}>
-            Add delicious meals from the home screen or categories to start your order.
+            {languageState.t('cart_empty_sub', 'Add delicious meals from the home screen or categories to start your order.', activeLang)}
           </Text>
           <TouchableOpacity 
             style={styles.browseButton} 
             onPress={() => router.push('/(tabs)')}
           >
-            <Text style={styles.browseButtonText}>Browse Menu</Text>
+            <Text style={styles.browseButtonText}>{languageState.t('browse_menu', 'Browse Menu', activeLang)}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -82,22 +88,22 @@ export default function CartScreen() {
       
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Your Cart</Text>
+        <Text style={styles.headerTitle}>{languageState.t('your_cart', 'Your Cart', activeLang)}</Text>
         <TouchableOpacity onPress={() => cartState.clearCart()} style={styles.clearAllBtn}>
-          <Text style={styles.clearAllText}>Clear All</Text>
+          <Text style={styles.clearAllText}>{languageState.t('clear_all', 'Clear All', activeLang)}</Text>
         </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Cart Items List */}
         <View style={styles.itemsSection}>
-          {cartInfo.items.map((item) => (
+            {cartInfo.items.map((item) => (
             <View key={item.id} style={styles.itemCard}>
-              <Image source={{ uri: item.image }} style={styles.itemImage} />
+              <Image source={typeof item.image === 'string' ? { uri: item.image } : item.image} style={styles.itemImage} />
               
               <View style={styles.itemDetails}>
                 <Text style={styles.itemName}>{item.name}</Text>
-                <Text style={styles.itemOption}>Standard</Text>
+                <Text style={styles.itemOption}>{languageState.t('standard', 'Standard', activeLang)}</Text>
                 <Text style={styles.itemPrice}>{item.priceStr}</Text>
               </View>
 
@@ -125,7 +131,7 @@ export default function CartScreen() {
         <View style={styles.couponSection}>
           <TextInput
             style={styles.couponInput}
-            placeholder="Apply Coupon (e.g. HOTPOT10)"
+            placeholder={languageState.t('coupon_placeholder', 'Apply Coupon (e.g. HOTPOT10)', activeLang)}
             placeholderTextColor="#999"
             value={couponCode}
             onChangeText={setCouponCode}
@@ -136,7 +142,9 @@ export default function CartScreen() {
             onPress={handleApplyCoupon}
             disabled={couponApplied}
           >
-            <Text style={styles.couponBtnText}>{couponApplied ? 'Applied' : 'Apply'}</Text>
+            <Text style={styles.couponBtnText}>
+              {couponApplied ? languageState.t('applied', 'Applied', activeLang) : languageState.t('apply_coupon', 'Apply', activeLang)}
+            </Text>
           </TouchableOpacity>
         </View>
 
@@ -144,50 +152,50 @@ export default function CartScreen() {
         <View style={styles.deliverySection}>
           <View style={styles.sectionHeader}>
             <Ionicons name="location-outline" size={18} color="#D31E00" />
-            <Text style={styles.sectionTitle}>Delivery Location</Text>
+            <Text style={styles.sectionTitle}>{languageState.t('delivery_location', 'Delivery Location', activeLang)}</Text>
           </View>
           
           <View style={styles.deliveryCard}>
             <View style={styles.deliveryInfo}>
               <Text style={styles.deliveryAddressTitle}>{location}</Text>
-              <Text style={styles.deliveryTimeText}>Estimated delivery in 25 mins</Text>
+              <Text style={styles.deliveryTimeText}>{languageState.t('est_delivery', 'Estimated delivery in 25 mins', activeLang)}</Text>
             </View>
             <TouchableOpacity onPress={() => router.push('/welcome')} style={styles.changeAddressBtn}>
-              <Text style={styles.changeAddressText}>Change</Text>
+              <Text style={styles.changeAddressText}>{languageState.t('change', 'Change', activeLang)}</Text>
             </TouchableOpacity>
           </View>
         </View>
 
         {/* Order Summary Calculations */}
         <View style={styles.summarySection}>
-          <Text style={styles.summaryTitle}>Bill Summary</Text>
+          <Text style={styles.summaryTitle}>{languageState.t('bill_summary', 'Bill Summary', activeLang)}</Text>
           
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Subtotal</Text>
+            <Text style={styles.summaryLabel}>{languageState.t('subtotal', 'Subtotal', activeLang)}</Text>
             <Text style={styles.summaryValue}>{cartInfo.subtotal.toLocaleString()} RWF</Text>
           </View>
           
           {discount > 0 && (
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabelDiscount}>Promo Discount (10%)</Text>
+              <Text style={styles.summaryLabelDiscount}>{languageState.t('promo_discount', 'Promo Discount (10%)', activeLang)}</Text>
               <Text style={styles.summaryValueDiscount}>-{discount.toLocaleString()} RWF</Text>
             </View>
           )}
 
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Delivery Fee</Text>
+            <Text style={styles.summaryLabel}>{languageState.t('delivery_fee', 'Delivery Fee', activeLang)}</Text>
             <Text style={styles.summaryValue}>{cartInfo.deliveryFee.toLocaleString()} RWF</Text>
           </View>
 
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Taxes (18% VAT)</Text>
+            <Text style={styles.summaryLabel}>{languageState.t('taxes', 'Taxes (18% VAT)', activeLang)}</Text>
             <Text style={styles.summaryValue}>{cartInfo.taxes.toLocaleString()} RWF</Text>
           </View>
 
           <View style={styles.summaryDivider} />
 
           <View style={styles.summaryRow}>
-            <Text style={styles.totalLabel}>Total Amount</Text>
+            <Text style={styles.totalLabel}>{languageState.t('total_amount', 'Total Amount', activeLang)}</Text>
             <Text style={styles.totalValue}>{finalTotal.toLocaleString()} RWF</Text>
           </View>
         </View>
@@ -201,7 +209,7 @@ export default function CartScreen() {
           onPress={handleProceedToPayment}
           activeOpacity={0.8}
         >
-          <Text style={styles.checkoutButtonText}>Proceed to Payment</Text>
+          <Text style={styles.checkoutButtonText}>{languageState.t('proceed_payment', 'Proceed to Payment', activeLang)}</Text>
           <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
         </TouchableOpacity>
       </View>

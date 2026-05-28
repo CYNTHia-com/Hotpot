@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { StyleSheet, View, Text, Image, SafeAreaView, TouchableOpacity, Modal, FlatList, StatusBar, Dimensions, TextInput, Linking, ActivityIndicator, Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import { languageState, LanguageCode } from '../utils/languageState';
 import { Ionicons } from '@expo/vector-icons';
 import { WebView } from 'react-native-webview';
 import { locationState } from '../utils/locationState';
@@ -18,6 +19,9 @@ const NEIGHBORHOODS = [
 
 export default function WelcomeScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams();
+  const referralCode = params?.code;
+
   const [modalVisible, setModalVisible] = useState(false);
   const [selected, setSelected] = useState('');
   const [locationInput, setLocationInput] = useState('');
@@ -25,6 +29,20 @@ export default function WelcomeScreen() {
 
   const [mapModalVisible, setMapModalVisible] = useState(false);
   const [mapLoading, setMapLoading] = useState(true);
+  const [activeLang, setActiveLang] = useState<LanguageCode>(languageState.get().language);
+
+  useEffect(() => {
+    const unsubscribeLang = languageState.subscribe((state) => {
+      setActiveLang(state.language);
+    });
+    return unsubscribeLang;
+  }, []);
+
+  useEffect(() => {
+    if (referralCode) {
+      authState.set({ referralCode: referralCode as string });
+    }
+  }, [referralCode]);
 
   const handleSearchOnMap = () => {
     if (locationInput.trim()) {
@@ -86,6 +104,20 @@ export default function WelcomeScreen() {
         />
       </View>
 
+      {referralCode && (
+        <View style={styles.referralBanner}>
+          <View style={styles.referralIconContainer}>
+            <Ionicons name="gift" size={18} color="#2E7D32" />
+          </View>
+          <View style={styles.referralBannerContent}>
+            <Text style={styles.referralBannerTitle}>Referral Code Applied!</Text>
+            <Text style={styles.referralBannerSubtitle}>
+              Code: <Text style={{ fontWeight: 'bold' }}>{referralCode}</Text> • You will get 10,000 RWF off your first order!
+            </Text>
+          </View>
+        </View>
+      )}
+
       {/* Illustration Area */}
       <View style={styles.illustrationContainer}>
         <View style={styles.riderCircleBg}>
@@ -99,12 +131,12 @@ export default function WelcomeScreen() {
 
       {/* Text Content and Call to Action */}
       <View style={styles.contentCard}>
-        <Text style={styles.title}>Hot meal, Fast Delivery</Text>
+        <Text style={styles.title}>{languageState.t('welcome_title', 'Hot meal, Fast Delivery', activeLang)}</Text>
         
         {!isLocationSearched ? (
           <>
             <Text style={styles.subtitle}>
-              Search your custom location to view local menus
+              {languageState.t('welcome_sub', 'Search your custom location to view local menus', activeLang)}
             </Text>
 
             {/* Custom Location Search Input */}
@@ -112,7 +144,7 @@ export default function WelcomeScreen() {
               <Ionicons name="location-outline" size={20} color="#999" style={styles.inputIcon} />
               <TextInput 
                 style={styles.textInput}
-                placeholder="Enter your location in Rwanda..."
+                placeholder={languageState.t('enter_location', 'Enter your location in Rwanda...', activeLang)}
                 placeholderTextColor="#999"
                 value={locationInput}
                 onChangeText={setLocationInput}
@@ -126,7 +158,7 @@ export default function WelcomeScreen() {
                 activeOpacity={0.85}
               >
                 <Ionicons name="map-outline" size={20} color="#FFFFFF" style={styles.btnIcon} />
-                <Text style={styles.buttonText}>Search Location on Map</Text>
+                <Text style={styles.buttonText}>{languageState.t('search_location_map', 'Search Location on Map', activeLang)}</Text>
               </TouchableOpacity>
             ) : (
               <TouchableOpacity 
@@ -135,7 +167,7 @@ export default function WelcomeScreen() {
                 activeOpacity={0.8}
               >
                 <Ionicons name="location-outline" size={20} color="#FFFFFF" style={styles.btnIcon} />
-                <Text style={styles.selectButtonText}>Select Location</Text>
+                <Text style={styles.selectButtonText}>{languageState.t('select_location', 'Select Location', activeLang)}</Text>
               </TouchableOpacity>
             )}
           </>
@@ -144,7 +176,7 @@ export default function WelcomeScreen() {
             <View style={styles.successCard}>
               <View style={styles.successBadge}>
                 <Ionicons name="checkmark-circle" size={20} color="#2E7D32" style={{ marginRight: 6 }} />
-                <Text style={styles.successTitle}>Location Confirmed</Text>
+                <Text style={styles.successTitle}>{languageState.t('loc_confirmed', 'Location Confirmed', activeLang)}</Text>
               </View>
               <Text style={styles.successText}>{locationInput || selected}</Text>
               <TouchableOpacity 
@@ -154,7 +186,7 @@ export default function WelcomeScreen() {
                   setLocationInput('');
                 }}
               >
-                <Text style={styles.changeLinkText}>Change Location</Text>
+                <Text style={styles.changeLinkText}>{languageState.t('change_location', 'Change Location', activeLang)}</Text>
               </TouchableOpacity>
             </View>
 
@@ -163,7 +195,7 @@ export default function WelcomeScreen() {
               onPress={handleContinue}
               activeOpacity={0.8}
             >
-              <Text style={styles.continueButtonText}>Continue to Menu</Text>
+              <Text style={styles.continueButtonText}>{languageState.t('continue_menu', 'Continue to Menu', activeLang)}</Text>
               <Ionicons name="arrow-forward-outline" size={20} color="#FFFFFF" style={{ marginLeft: 8 }} />
             </TouchableOpacity>
           </>
@@ -184,7 +216,7 @@ export default function WelcomeScreen() {
         >
           <View style={styles.modalContent} onStartShouldSetResponder={() => true}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Choose Delivery Location</Text>
+              <Text style={styles.modalTitle}>{languageState.t('choose_delivery', 'Choose Delivery Location', activeLang)}</Text>
               <TouchableOpacity onPress={() => setModalVisible(false)}>
                 <Ionicons name="close" size={24} color="#333" />
               </TouchableOpacity>
@@ -769,5 +801,38 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
+  },
+  referralBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#E8F5E9',
+    borderColor: '#C8E6C9',
+    borderWidth: 1,
+    borderRadius: 12,
+    marginHorizontal: 20,
+    padding: 12,
+    marginTop: 10,
+  },
+  referralIconContainer: {
+    backgroundColor: '#C8E6C9',
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  referralBannerContent: {
+    flex: 1,
+  },
+  referralBannerTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#2E7D32',
+    marginBottom: 2,
+  },
+  referralBannerSubtitle: {
+    fontSize: 12,
+    color: '#555555',
   },
 });

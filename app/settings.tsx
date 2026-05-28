@@ -1,20 +1,38 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, Switch, ScrollView, Alert } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, Switch, ScrollView, Alert, StatusBar } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { languageState, LanguageCode } from '../utils/languageState';
+import { themeState, ThemeColors, ThemeMode } from '../utils/themeState';
 
 export default function SettingsScreen() {
   const router = useRouter();
   
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [emailsEnabled, setEmailsEnabled] = useState(false);
-  const [darkModeEnabled, setDarkModeEnabled] = useState(false);
-  const [selectedLanguage, setSelectedLanguage] = useState<'EN' | 'RW' | 'FR'>('EN');
+  const [darkModeEnabled, setDarkModeEnabled] = useState(themeState.getTheme() === 'dark');
+  const [selectedLanguage, setSelectedLanguage] = useState<LanguageCode>(languageState.get().language);
+  const [themeColors, setThemeColors] = useState<ThemeColors>(themeState.getColors());
+
+  useEffect(() => {
+    const unsubscribeLang = languageState.subscribe((state) => {
+      setSelectedLanguage(state.language);
+    });
+    const unsubscribeTheme = themeState.subscribe((theme, colors) => {
+      setDarkModeEnabled(theme === 'dark');
+      setThemeColors(colors);
+    });
+    return () => {
+      unsubscribeLang();
+      unsubscribeTheme();
+    };
+  }, []);
 
   const languages = [
     { code: 'EN', name: 'English' },
     { code: 'RW', name: 'Kinyarwanda' },
-    { code: 'FR', name: 'Français' }
+    { code: 'FR', name: 'Français' },
+    { code: 'SW', name: 'Kiswahili' }
   ];
 
   const handleSimpleAction = (title: string) => {
@@ -22,103 +40,106 @@ export default function SettingsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: themeColors.background }]}>
+      <StatusBar barStyle={themeColors.statusBar} backgroundColor={themeColors.headerBg} />
+      
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, { backgroundColor: themeColors.headerBg, borderBottomColor: themeColors.border }]}>
         <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={24} color="#1A1A1A" />
+          <Ionicons name="arrow-back" size={24} color={themeColors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Settings</Text>
+        <Text style={[styles.headerTitle, { color: themeColors.text }]}>{languageState.t('settings', 'Settings', selectedLanguage)}</Text>
         <View style={{ width: 32 }} />
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         
         {/* Section: Preferences */}
-        <Text style={styles.sectionTitle}>App Preferences</Text>
-        <View style={styles.card}>
+        <Text style={styles.sectionTitle}>{languageState.t('app_pref', 'App Preferences', selectedLanguage)}</Text>
+        <View style={[styles.card, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
           {/* Push Notifications Toggle */}
           <View style={styles.row}>
             <View style={styles.rowLeft}>
-              <View style={[styles.iconContainer, { backgroundColor: '#FFF2F0' }]}>
-                <Ionicons name="notifications" size={20} color="#D31E00" />
+              <View style={[styles.iconContainer, { backgroundColor: themeColors.lightRed }]}>
+                <Ionicons name="notifications" size={20} color={themeColors.brandRed} />
               </View>
-              <View>
-                <Text style={styles.rowText}>Push Notifications</Text>
-                <Text style={styles.rowSubtext}>Receive alerts for active orders</Text>
+              <View style={{ flex: 1, paddingRight: 10 }}>
+                <Text style={[styles.rowText, { color: themeColors.text }]}>{languageState.t('push_notif', 'Push Notifications', selectedLanguage)}</Text>
+                <Text style={styles.rowSubtext}>{languageState.t('active_notif_sub', 'Receive alerts for active orders', selectedLanguage)}</Text>
               </View>
             </View>
             <Switch
               value={notificationsEnabled}
               onValueChange={setNotificationsEnabled}
               trackColor={{ false: '#767577', true: '#FF8A75' }}
-              thumbColor={notificationsEnabled ? '#D31E00' : '#f4f3f4'}
+              thumbColor={notificationsEnabled ? themeColors.brandRed : '#f4f3f4'}
             />
           </View>
 
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: themeColors.border }]} />
 
           {/* Email Offers Toggle */}
           <View style={styles.row}>
             <View style={styles.rowLeft}>
-              <View style={[styles.iconContainer, { backgroundColor: '#F5F5F5' }]}>
-                <Ionicons name="mail" size={20} color="#555555" />
+              <View style={[styles.iconContainer, { backgroundColor: themeColors.inputBg }]}>
+                <Ionicons name="mail" size={20} color={themeColors.subtext} />
               </View>
-              <View>
-                <Text style={styles.rowText}>Marketing Emails</Text>
-                <Text style={styles.rowSubtext}>Receive weekly shawarma coupons</Text>
+              <View style={{ flex: 1, paddingRight: 10 }}>
+                <Text style={[styles.rowText, { color: themeColors.text }]}>{languageState.t('marketing_emails', 'Marketing Emails', selectedLanguage)}</Text>
+                <Text style={styles.rowSubtext}>{languageState.t('marketing_emails_sub', 'Receive weekly shawarma coupons', selectedLanguage)}</Text>
               </View>
             </View>
             <Switch
               value={emailsEnabled}
               onValueChange={setEmailsEnabled}
               trackColor={{ false: '#767577', true: '#FF8A75' }}
-              thumbColor={emailsEnabled ? '#D31E00' : '#f4f3f4'}
+              thumbColor={emailsEnabled ? themeColors.brandRed : '#f4f3f4'}
             />
           </View>
 
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: themeColors.border }]} />
 
           {/* Dark Mode Toggle Mock */}
           <View style={styles.row}>
             <View style={styles.rowLeft}>
-              <View style={[styles.iconContainer, { backgroundColor: '#F5F5F5' }]}>
-                <Ionicons name="moon" size={20} color="#555555" />
+              <View style={[styles.iconContainer, { backgroundColor: themeColors.inputBg }]}>
+                <Ionicons name="moon" size={20} color={themeColors.subtext} />
               </View>
-              <View>
-                <Text style={styles.rowText}>Dark Mode</Text>
-                <Text style={styles.rowSubtext}>Simulate high-contrast visuals</Text>
+              <View style={{ flex: 1, paddingRight: 10 }}>
+                <Text style={[styles.rowText, { color: themeColors.text }]}>{languageState.t('dark_mode', 'Dark Mode', selectedLanguage)}</Text>
+                <Text style={styles.rowSubtext}>{languageState.t('dark_mode_sub', 'Simulate high-contrast visuals', selectedLanguage)}</Text>
               </View>
             </View>
             <Switch
               value={darkModeEnabled}
-              onValueChange={(val) => {
-                setDarkModeEnabled(val);
-                Alert.alert(val ? 'Dark Mode ON' : 'Dark Mode OFF', 'Visually matched default UI palettes.');
+              onValueChange={() => {
+                themeState.toggleTheme();
               }}
               trackColor={{ false: '#767577', true: '#FF8A75' }}
-              thumbColor={darkModeEnabled ? '#D31E00' : '#f4f3f4'}
+              thumbColor={darkModeEnabled ? themeColors.brandRed : '#f4f3f4'}
             />
           </View>
         </View>
 
         {/* Section: Language */}
-        <Text style={styles.sectionTitle}>Preferred Language</Text>
-        <View style={styles.card}>
+        <Text style={styles.sectionTitle}>{languageState.t('pref_lang', 'Preferred Language', selectedLanguage)}</Text>
+        <View style={[styles.card, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
           <View style={styles.languageContainer}>
             {languages.map((lang) => (
               <TouchableOpacity
                 key={lang.code}
                 style={[
                   styles.languageBadge,
-                  selectedLanguage === lang.code && styles.activeLanguageBadge
+                  { backgroundColor: themeColors.inputBg },
+                  selectedLanguage === lang.code && [styles.activeLanguageBadge, { borderColor: themeColors.brandRed, backgroundColor: themeColors.lightRed }]
                 ]}
-                onPress={() => setSelectedLanguage(lang.code as any)}
+                onPress={() => languageState.set(lang.code as LanguageCode)}
               >
                 <Text
                   style={[
                     styles.languageText,
-                    selectedLanguage === lang.code && styles.activeLanguageText
+                    { color: themeColors.subtext },
+                    selectedLanguage === lang.code && [styles.activeLanguageText, { color: themeColors.brandRed }]
                   ]}
                 >
                   {lang.name}
@@ -129,52 +150,52 @@ export default function SettingsScreen() {
         </View>
 
         {/* Section: Account & Security */}
-        <Text style={styles.sectionTitle}>Account & Security</Text>
-        <View style={styles.card}>
+        <Text style={styles.sectionTitle}>{languageState.t('security', 'Account & Security', selectedLanguage)}</Text>
+        <View style={[styles.card, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
           <TouchableOpacity style={styles.row} onPress={() => handleSimpleAction('Change Password')}>
             <View style={styles.rowLeft}>
-              <View style={[styles.iconContainer, { backgroundColor: '#F5F5F5' }]}>
-                <Ionicons name="key-outline" size={20} color="#555555" />
+              <View style={[styles.iconContainer, { backgroundColor: themeColors.inputBg }]}>
+                <Ionicons name="key-outline" size={20} color={themeColors.subtext} />
               </View>
-              <Text style={styles.rowText}>Change Password</Text>
+              <Text style={[styles.rowText, { color: themeColors.text }]}>{languageState.t('change_pwd', 'Change Password', selectedLanguage)}</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#CCCCCC" />
           </TouchableOpacity>
 
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: themeColors.border }]} />
 
           <TouchableOpacity style={styles.row} onPress={() => handleSimpleAction('Two-Factor Authentication')}>
             <View style={styles.rowLeft}>
-              <View style={[styles.iconContainer, { backgroundColor: '#F5F5F5' }]}>
-                <Ionicons name="shield-checkmark-outline" size={20} color="#555555" />
+              <View style={[styles.iconContainer, { backgroundColor: themeColors.inputBg }]}>
+                <Ionicons name="shield-checkmark-outline" size={20} color={themeColors.subtext} />
               </View>
-              <Text style={styles.rowText}>Two-Factor Security</Text>
+              <Text style={[styles.rowText, { color: themeColors.text }]}>{languageState.t('two_factor', 'Two-Factor Security', selectedLanguage)}</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#CCCCCC" />
           </TouchableOpacity>
         </View>
 
         {/* Section: Legal & Support */}
-        <Text style={styles.sectionTitle}>Legal & Info</Text>
-        <View style={styles.card}>
+        <Text style={styles.sectionTitle}>{languageState.t('legal_info', 'Legal & Info', selectedLanguage)}</Text>
+        <View style={[styles.card, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
           <TouchableOpacity style={styles.row} onPress={() => handleSimpleAction('Privacy Policy')}>
             <View style={styles.rowLeft}>
-              <View style={[styles.iconContainer, { backgroundColor: '#F5F5F5' }]}>
-                <Ionicons name="document-text-outline" size={20} color="#555555" />
+              <View style={[styles.iconContainer, { backgroundColor: themeColors.inputBg }]}>
+                <Ionicons name="document-text-outline" size={20} color={themeColors.subtext} />
               </View>
-              <Text style={styles.rowText}>Privacy Policy</Text>
+              <Text style={[styles.rowText, { color: themeColors.text }]}>{languageState.t('privacy_policy', 'Privacy Policy', selectedLanguage)}</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#CCCCCC" />
           </TouchableOpacity>
 
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: themeColors.border }]} />
 
           <TouchableOpacity style={styles.row} onPress={() => handleSimpleAction('Terms of Service')}>
             <View style={styles.rowLeft}>
               <View style={[styles.iconContainer, { backgroundColor: '#F5F5F5' }]}>
                 <Ionicons name="newspaper-outline" size={20} color="#555555" />
               </View>
-              <Text style={styles.rowText}>Terms of Service</Text>
+              <Text style={[styles.rowText, { color: themeColors.text }]}>{languageState.t('terms_of_service', 'Terms of Service', selectedLanguage)}</Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color="#CCCCCC" />
           </TouchableOpacity>

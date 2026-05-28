@@ -18,7 +18,7 @@ const CATEGORY_ITEMS: Record<string, any[]> = {
     { id: 'b3', name: 'Plain Vegetable Burger', price: 4500, priceStr: '4,500 RWF', desc: 'Delicious plant-based patty, lettuce, tomato, cucumber, and vegan spread.', rating: '4.6', image: require('../../assets/images/food_burger.png'), subcat: 'Vege' }
   ],
   Shawarma: [
-    { id: 's1', name: 'Beef Shawarma', price: 6500, priceStr: '6,500 RWF', desc: 'Shredded beef wrap with garlic spread, tahini, and pickles.', rating: '4.8', image: require('../../assets/images/food_shawarma.png') },
+    { id: 's1', name: 'Beef Shawarma', price: 6500, priceStr: '6,500 RWF', desc: 'Shredded beef wrap with garlic spread, tahini, and pickles.', rating: '4.8', image: require('../../assets/images/beefshawarma.png') },
     { id: 's2', name: 'Chicken Shawarma', price: 7000, priceStr: '7,000 RWF', desc: 'Succulent grilled chicken wrapped in soft pita, garlic sauce, and fries inside.', rating: '4.9', image: require('../../assets/images/food_shawarma.png') },
     { id: 's3', name: 'Vegetable Shawarma', price: 4500, priceStr: '4,500 RWF', desc: 'Grilled mixed vegetables, hummus, and tahini wrapped in fresh flatbread.', rating: '4.5', image: require('../../assets/images/food_shawarma.png') }
   ],
@@ -34,7 +34,7 @@ const CATEGORY_ITEMS: Record<string, any[]> = {
   ],
   'Main Dishes': [
     { id: 'm1', name: 'Chicken Cheese Potatoes', price: 7000, priceStr: '7,000 RWF', desc: 'Diced chicken breast, melted cheddar cheese over golden fries.', rating: '4.8', image: 'https://images.unsplash.com/photo-1576107248962-1262d96c97a5?w=400&q=80' },
-    { id: 'm2', name: 'Beef Cheese Potatoes', price: 7000, priceStr: '7,000 RWF', desc: 'Shredded beef sirloin and warm cheese sauce over crispy potato slices.', rating: '4.8', image: 'https://images.unsplash.com/photo-1600891964599-f61ba0e24092?w=400&q=80' },
+    { id: 'm2', name: 'Beef Cheese Potatoes', price: 7000, priceStr: '7,000 RWF', desc: 'Shredded beef sirloin and warm cheese sauce over crispy potato slices.', rating: '4.8', image: require('../../assets/images/potatoes.png') },
     { id: 'm3', name: 'Chicken Leg', price: 7000, priceStr: '7,000 RWF', desc: 'Slow-roasted chicken leg marinated in local herbs and honey glaze.', rating: '4.9', image: 'https://images.unsplash.com/photo-1569058242253-92a9c755a0ec?w=400&q=80' },
     { id: 'm4', name: 'Beef Stew', price: 7500, priceStr: '7,500 RWF', desc: 'Tender beef chunks simmered with carrots, potatoes, and rich brown gravy.', rating: '4.7', image: 'https://images.unsplash.com/photo-1547592180-85f173990554?w=400&q=80' },
     { id: 'm5', name: 'Chicken Stew', price: 7500, priceStr: '7,500 RWF', desc: 'Traditional chicken stew cooked with bell peppers, tomatoes, and local spices.', rating: '4.8', image: 'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?w=400&q=80' }

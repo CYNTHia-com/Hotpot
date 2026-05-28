@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, Image, StatusBa
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { authState } from '../../utils/authState';
+import { languageState, LanguageCode } from '../../utils/languageState';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
 
@@ -11,12 +12,19 @@ const { width } = Dimensions.get('window');
 export default function ProfileScreen() {
   const router = useRouter();
   const [session, setSession] = useState(authState.get());
+  const [activeLang, setActiveLang] = useState<LanguageCode>(languageState.get().language);
 
   useEffect(() => {
-    const unsubscribe = authState.subscribe((state) => {
+    const unsubscribeAuth = authState.subscribe((state) => {
       setSession(state);
     });
-    return unsubscribe;
+    const unsubscribeLang = languageState.subscribe((state) => {
+      setActiveLang(state.language);
+    });
+    return () => {
+      unsubscribeAuth();
+      unsubscribeLang();
+    };
   }, []);
 
   const handleChooseAvatarImage = () => {
@@ -113,7 +121,7 @@ export default function ProfileScreen() {
 
   const handleLogout = () => {
     authState.set({ isLoggedIn: false, hasAccount: false });
-    router.replace('/onboarding');
+    router.replace('/(auth)/register');
   };
 
   const handleLoginRedirect = () => {
@@ -128,7 +136,7 @@ export default function ProfileScreen() {
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <Ionicons name="person-circle-outline" size={22} color="#D31E00" />
-          <Text style={styles.headerTitle}>Account</Text>
+          <Text style={styles.headerTitle}>{languageState.t('profile', 'Profile', activeLang)}</Text>
         </View>
         <TouchableOpacity style={styles.settingsButton} onPress={() => router.push('/settings' as any)}>
           <Ionicons name="settings-outline" size={22} color="#333333" />
@@ -162,11 +170,11 @@ export default function ProfileScreen() {
           <View style={styles.metricsRow}>
             <TouchableOpacity style={styles.metricCard} onPress={() => router.push('/(tabs)/orders' as any)}>
               <Text style={[styles.metricNumber, { color: '#D31E00' }]}>12</Text>
-              <Text style={styles.metricLabel}>Orders</Text>
+              <Text style={styles.metricLabel}>{languageState.t('my_orders', 'Orders', activeLang)}</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.metricCard} onPress={() => router.push('/referral' as any)}>
               <Text style={[styles.metricNumber, { color: '#8C7D50' }]}>2.4k</Text>
-              <Text style={styles.metricLabel}>Points</Text>
+              <Text style={styles.metricLabel}>{languageState.t('points', 'Points', activeLang)}</Text>
             </TouchableOpacity>
           </View>
 
@@ -177,7 +185,7 @@ export default function ProfileScreen() {
               <View style={[styles.optionIconContainer, { backgroundColor: '#F5F5F5' }]}>
                 <Ionicons name="person" size={20} color="#555555" />
               </View>
-              <Text style={styles.optionText}>Edit Account Details</Text>
+              <Text style={styles.optionText}>{languageState.t('edit_profile', 'Edit Account Details', activeLang)}</Text>
               <Ionicons name="chevron-forward" size={18} color="#CCCCCC" style={styles.chevron} />
             </TouchableOpacity>
 
@@ -186,7 +194,7 @@ export default function ProfileScreen() {
               <View style={[styles.optionIconContainer, { backgroundColor: '#FFF2F0' }]}>
                 <Ionicons name="document-text" size={20} color="#D31E00" />
               </View>
-              <Text style={styles.optionText}>My Orders</Text>
+              <Text style={styles.optionText}>{languageState.t('my_orders', 'My Orders', activeLang)}</Text>
               <Ionicons name="chevron-forward" size={18} color="#CCCCCC" style={styles.chevron} />
             </TouchableOpacity>
 
@@ -195,7 +203,7 @@ export default function ProfileScreen() {
               <View style={[styles.optionIconContainer, { backgroundColor: '#F5F5F5' }]}>
                 <Ionicons name="location" size={20} color="#555555" />
               </View>
-              <Text style={styles.optionText}>Saved Addresses</Text>
+              <Text style={styles.optionText}>{languageState.t('saved_addresses', 'Saved Addresses', activeLang)}</Text>
               <Ionicons name="chevron-forward" size={18} color="#CCCCCC" style={styles.chevron} />
             </TouchableOpacity>
 
@@ -204,7 +212,7 @@ export default function ProfileScreen() {
               <View style={[styles.optionIconContainer, { backgroundColor: '#F5F5F5' }]}>
                 <Ionicons name="wallet" size={20} color="#555555" />
               </View>
-              <Text style={styles.optionText}>Payment Methods</Text>
+              <Text style={styles.optionText}>{languageState.t('payment_methods', 'Payment Methods', activeLang)}</Text>
               <Ionicons name="chevron-forward" size={18} color="#CCCCCC" style={styles.chevron} />
             </TouchableOpacity>
 
@@ -213,7 +221,7 @@ export default function ProfileScreen() {
               <View style={[styles.optionIconContainer, { backgroundColor: '#F5F5F5' }]}>
                 <Ionicons name="heart" size={20} color="#555555" />
               </View>
-              <Text style={styles.optionText}>Favorites</Text>
+              <Text style={styles.optionText}>{languageState.t('favorites', 'Favorites', activeLang)}</Text>
               <Ionicons name="chevron-forward" size={18} color="#CCCCCC" style={styles.chevron} />
             </TouchableOpacity>
 
@@ -222,7 +230,7 @@ export default function ProfileScreen() {
               <View style={[styles.optionIconContainer, { backgroundColor: '#F5F5F5' }]}>
                 <Ionicons name="notifications" size={20} color="#555555" />
               </View>
-              <Text style={styles.optionText}>Notifications</Text>
+              <Text style={styles.optionText}>{languageState.t('notifications', 'Notifications', activeLang)}</Text>
               <Ionicons name="chevron-forward" size={18} color="#CCCCCC" style={styles.chevron} />
             </TouchableOpacity>
 
@@ -231,7 +239,7 @@ export default function ProfileScreen() {
               <View style={[styles.optionIconContainer, { backgroundColor: '#F5F5F5' }]}>
                 <Ionicons name="help-circle" size={20} color="#555555" />
               </View>
-              <Text style={styles.optionText}>Help Center</Text>
+              <Text style={styles.optionText}>{languageState.t('help_support', 'Help Center', activeLang)}</Text>
               <Ionicons name="chevron-forward" size={18} color="#CCCCCC" style={styles.chevron} />
             </TouchableOpacity>
 
@@ -241,7 +249,7 @@ export default function ProfileScreen() {
                 <Ionicons name="storefront" size={20} color="#D31E00" />
               </View>
               <View style={styles.merchantTextWrapper}>
-                <Text style={styles.optionText}>Merchant Portal</Text>
+                <Text style={styles.optionText}>{languageState.t('merchant_portal', 'Merchant Portal', activeLang)}</Text>
                 <Text style={styles.merchantSubtext}>Manage live orders & staff</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color="#D31E00" style={styles.chevron} />
@@ -252,7 +260,7 @@ export default function ProfileScreen() {
               <View style={[styles.optionIconContainer, { backgroundColor: '#FFF2F0' }]}>
                 <Ionicons name="log-out" size={20} color="#D31E00" />
               </View>
-              <Text style={[styles.optionText, { color: '#D31E00' }]}>Logout</Text>
+              <Text style={[styles.optionText, { color: '#D31E00' }]}>{languageState.t('log_out', 'Logout', activeLang)}</Text>
             </TouchableOpacity>
           </View>
 

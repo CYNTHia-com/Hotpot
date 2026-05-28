@@ -1,114 +1,111 @@
-import React, { useRef, useState } from 'react';
-import { StyleSheet, View, Text, Image, Dimensions, TouchableOpacity, ScrollView, NativeSyntheticEvent, NativeScrollEvent, SafeAreaView, StatusBar, Animated } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { StyleSheet, View, Image, Dimensions, StatusBar, Animated, TouchableWithoutFeedback } from 'react-native';
 import { useRouter } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 
-const { width, height } = Dimensions.get('window');
-
-const SLIDES = [
-  {
-    id: '1',
-    title: 'Discover Delicious Food',
-    description: 'Find the best meals from top-rated restaurants around you with just a few taps.',
-    image: require('../assets/images/onboarding_discover.png'),
-    gradient: ['#FF9A8B', '#FF6A88']
-  },
-  {
-    id: '2',
-    title: 'Fast & Reliable Delivery',
-    description: 'Get your food delivered to your doorstep hot and fresh, in record time.',
-    image: require('../assets/images/onboarding_delivery.png'),
-    gradient: ['#A18CD1', '#FBC2EB']
-  },
-  {
-    id: '3',
-    title: 'Enjoy Your Meal',
-    description: 'Experience seamless ordering, secure payments, and incredible taste.',
-    image: require('../assets/images/onboarding_enjoy.png'),
-    gradient: ['#84FAB0', '#8FD3F4']
-  },
-];
+const { width } = Dimensions.get('window');
 
 export default function OnboardingScreen() {
   const router = useRouter();
-  const scrollRef = useRef<ScrollView>(null);
-  const scrollX = useRef(new Animated.Value(0)).current;
-  const [currentIndex, setCurrentIndex] = useState(0);
+  
+  // Animation values for premium transition
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim = useRef(new Animated.Value(0.85)).current;
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  const handleScroll = Animated.event(
-    [{ nativeEvent: { contentOffset: { x: scrollX } } }],
-    { useNativeDriver: false, listener: (event: any) => {
-      const offsetX = event.nativeEvent.contentOffset.x;
-      setCurrentIndex(Math.round(offsetX / width));
-    }}
-  );
+  useEffect(() => {
+    // 1. Play premium entrance animation
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 1000,
+        useNativeDriver: true,
+      }),
+      Animated.spring(scaleAnim, {
+        toValue: 1,
+        tension: 15,
+        friction: 6,
+        useNativeDriver: true,
+      })
+    ]).start();
 
-  const handleNext = () => {
-    if (currentIndex < SLIDES.length - 1) {
-      scrollRef.current?.scrollTo({ x: (currentIndex + 1) * width, animated: true });
-    } else {
-      router.replace('/welcome');
+    // 2. Automatically navigate to the welcome screen after 2.5 seconds
+    timerRef.current = setTimeout(() => {
+      navigateToWelcome();
+    }, 2500);
+
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
+
+  const navigateToWelcome = () => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
     }
+    router.replace('/welcome');
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" />
-      <ScrollView
-        ref={scrollRef}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onScroll={handleScroll}
-        scrollEventThrottle={16}
-      >
-        {SLIDES.map((slide, index) => (
-          <View key={slide.id} style={styles.slide}>
-            <LinearGradient colors={slide.gradient as [string, string, ...string[]]} style={styles.gradientBackground} />
-            <View style={styles.imageContainer}>
-              <Image source={slide.image} style={styles.image} resizeMode="contain" />
-            </View>
-            <View style={styles.textContainer}>
-              <Text style={styles.title}>{slide.title}</Text>
-              <Text style={styles.description}>{slide.description}</Text>
-            </View>
-          </View>
-        ))}
-      </ScrollView>
+    <TouchableWithoutFeedback onPress={navigateToWelcome}>
+      <View style={styles.container}>
+        <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+        
+        {/* Animated Brand Logo in Center */}
+        <Animated.View 
+          style={[
+            styles.logoContainer, 
+            { 
+              opacity: fadeAnim,
+              transform: [{ scale: scaleAnim }]
+            }
+          ]}
+        >
+          <Image 
+            source={require('../assets/images/hotpot.png')} 
+            style={styles.logoImage} 
+            resizeMode="contain"
+          />
+        </Animated.View>
 
-      <View style={styles.footer}>
-        <View style={styles.pagination}>
-          {SLIDES.map((_, i) => {
-            const inputRange = [(i - 1) * width, i * width, (i + 1) * width];
-            const dotWidth = scrollX.interpolate({
-              inputRange,
-              outputRange: [10, 20, 10],
-              extrapolate: 'clamp',
-            });
-            return <Animated.View key={i} style={[styles.dot, { width: dotWidth }]} />;
-          })}
+        {/* Dynamic Subtle Indicator Accent at Bottom */}
+        <View style={styles.footerAccent}>
+          <View style={styles.accentDotActive} />
         </View>
-
-        <TouchableOpacity style={styles.button} onPress={handleNext}>
-          <Text style={styles.buttonText}>{currentIndex === SLIDES.length - 1 ? 'Get Started' : 'Continue'}</Text>
-        </TouchableOpacity>
       </View>
-    </View>
+    </TouchableWithoutFeedback>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
-  slide: { width, alignItems: 'center', justifyContent: 'center' },
-  gradientBackground: { ...StyleSheet.absoluteFillObject },
-  imageContainer: { flex: 0.6, justifyContent: 'center', alignItems: 'center' },
-  image: { width: width * 0.7, height: width * 0.7 },
-  textContainer: { flex: 0.4, paddingHorizontal: 40, alignItems: 'center' },
-  title: { fontSize: 32, fontWeight: '800', color: '#fff', textAlign: 'center', marginBottom: 15 },
-  description: { fontSize: 16, color: 'rgba(255,255,255,0.8)', textAlign: 'center', lineHeight: 24 },
-  footer: { position: 'absolute', bottom: 40, width: '100%', paddingHorizontal: 40 },
-  pagination: { flexDirection: 'row', justifyContent: 'center', marginBottom: 30 },
-  dot: { height: 10, borderRadius: 5, backgroundColor: '#fff', marginHorizontal: 5 },
-  button: { backgroundColor: '#fff', height: 60, borderRadius: 30, justifyContent: 'center', alignItems: 'center' },
-  buttonText: { color: '#333', fontSize: 18, fontWeight: '700' },
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  logoContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: width * 0.8,
+    height: 120,
+  },
+  logoImage: {
+    width: '100%',
+    height: '100%',
+  },
+  footerAccent: {
+    position: 'absolute',
+    bottom: 50,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  accentDotActive: {
+    width: 24,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#D31E00', // Brand Accent Red
+  },
 });
