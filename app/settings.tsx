@@ -152,7 +152,7 @@ export default function SettingsScreen() {
         {/* Section: Account & Security */}
         <Text style={styles.sectionTitle}>{languageState.t('security', 'Account & Security', selectedLanguage)}</Text>
         <View style={[styles.card, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
-          <TouchableOpacity style={styles.row} onPress={() => handleSimpleAction('Change Password')}>
+          <TouchableOpacity style={styles.row} onPress={() => router.push('/change-password')}>
             <View style={styles.rowLeft}>
               <View style={[styles.iconContainer, { backgroundColor: themeColors.inputBg }]}>
                 <Ionicons name="key-outline" size={20} color={themeColors.subtext} />
@@ -164,7 +164,7 @@ export default function SettingsScreen() {
 
           <View style={[styles.divider, { backgroundColor: themeColors.border }]} />
 
-          <TouchableOpacity style={styles.row} onPress={() => handleSimpleAction('Two-Factor Authentication')}>
+          <TouchableOpacity style={styles.row} onPress={() => router.push('/two-factor')}>
             <View style={styles.rowLeft}>
               <View style={[styles.iconContainer, { backgroundColor: themeColors.inputBg }]}>
                 <Ionicons name="shield-checkmark-outline" size={20} color={themeColors.subtext} />
@@ -178,7 +178,7 @@ export default function SettingsScreen() {
         {/* Section: Legal & Support */}
         <Text style={styles.sectionTitle}>{languageState.t('legal_info', 'Legal & Info', selectedLanguage)}</Text>
         <View style={[styles.card, { backgroundColor: themeColors.card, borderColor: themeColors.border }]}>
-          <TouchableOpacity style={styles.row} onPress={() => handleSimpleAction('Privacy Policy')}>
+          <TouchableOpacity style={styles.row} onPress={() => router.push('/privacy-policy')}>
             <View style={styles.rowLeft}>
               <View style={[styles.iconContainer, { backgroundColor: themeColors.inputBg }]}>
                 <Ionicons name="document-text-outline" size={20} color={themeColors.subtext} />
@@ -190,7 +190,7 @@ export default function SettingsScreen() {
 
           <View style={[styles.divider, { backgroundColor: themeColors.border }]} />
 
-          <TouchableOpacity style={styles.row} onPress={() => handleSimpleAction('Terms of Service')}>
+          <TouchableOpacity style={styles.row} onPress={() => router.push('/terms-of-service')}>
             <View style={styles.rowLeft}>
               <View style={[styles.iconContainer, { backgroundColor: '#F5F5F5' }]}>
                 <Ionicons name="newspaper-outline" size={20} color="#555555" />

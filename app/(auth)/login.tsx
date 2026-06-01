@@ -8,9 +8,9 @@ import { authState } from '../../utils/authState';
 const { width } = Dimensions.get('window');
 export default function LoginScreen() {
   const router = useRouter();
-  const [contactInfo, setContactInfo] = useState('');
-  const [password, setPassword] = useState('');
-  const passwordRef = useRef<TextInput>(null);
+  const [fullName, setFullName] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const phoneRef = useRef<TextInput>(null);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -39,53 +39,52 @@ export default function LoginScreen() {
         <View style={styles.formContainer}>
           <Text style={styles.formTitle}>Login</Text>
 
+          {/* Full Name Input */}
+          <View style={styles.inputWrapper}>
+            <View style={styles.iconContainer}>
+              <Ionicons name="person-circle-outline" size={24} color="#333" />
+            </View>
+            <TextInput
+              style={styles.input}
+              placeholder="Full Name"
+              placeholderTextColor="#999"
+              autoCapitalize="words"
+              value={fullName}
+              onChangeText={setFullName}
+              returnKeyType="next"
+              onSubmitEditing={() => phoneRef.current?.focus()}
+            />
+          </View>
+
+          {/* Phone Number Input */}
           <View style={styles.inputWrapper}>
             <View style={styles.iconContainer}>
               <Ionicons name="call-outline" size={24} color="#333" />
             </View>
             <TextInput
+              ref={phoneRef}
               style={styles.input}
-              placeholder="Phone number or Email"
+              placeholder="Phone Number"
               placeholderTextColor="#999"
-              keyboardType="email-address"
-              value={contactInfo}
-              onChangeText={setContactInfo}
-              returnKeyType="next"
-              onSubmitEditing={() => passwordRef.current?.focus()}
-            />
-          </View>
-
-          <View style={styles.inputWrapper}>
-            <View style={styles.iconContainer}>
-              <Ionicons name="lock-closed-outline" size={24} color="#333" />
-            </View>
-            <TextInput
-              ref={passwordRef}
-              style={styles.input}
-              placeholder="Password"
-              placeholderTextColor="#999"
-              secureTextEntry
-              value={password}
-              onChangeText={setPassword}
+              keyboardType="phone-pad"
+              value={phoneNumber}
+              onChangeText={setPhoneNumber}
               returnKeyType="done"
             />
           </View>
-
-          <TouchableOpacity style={styles.forgotPassword}>
-            <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
-          </TouchableOpacity>
 
           <TouchableOpacity 
             style={styles.loginButton} 
             onPress={() => {
               const updatedUser = {
-                name: 'Cynthia Ingabire',
-                email: contactInfo.includes('@') ? contactInfo.trim() : 'cynthia@hotpot.com',
-                phone: !contactInfo.includes('@') ? contactInfo.trim() : '+250796571258',
+                name: fullName.trim() || 'Cynthia Ingabire',
+                email: 'cynthia@hotpot.com',
+                phone: phoneNumber.trim() || '+250796571258',
                 avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&q=80'
               };
               authState.set({ 
                 isLoggedIn: true,
+                hasAccount: true,
                 user: updatedUser
               });
               router.replace('/(tabs)');
@@ -123,7 +122,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   headerBackground: {
-    backgroundColor: '#CE181B', // Slightly adjusted red to match image background
+    backgroundColor: '#CE181B',
     height: '90%',
     width: '120%',
     marginLeft: '-10%',
@@ -140,7 +139,7 @@ const styles = StyleSheet.create({
     left: '-15%',
     width: '130%',
     height: '85%',
-    backgroundColor: '#FFB800', // Yellow
+    backgroundColor: '#FFB800',
     borderBottomLeftRadius: width * 0.9,
     zIndex: 1,
   },
@@ -200,15 +199,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#333',
   },
-  forgotPassword: {
-    alignSelf: 'flex-end',
-    marginBottom: 25,
-  },
-  forgotPasswordText: {
-    color: '#D31E00',
-    fontSize: 14,
-    fontWeight: '600',
-  },
   loginButton: {
     backgroundColor: '#D31E00',
     width: '100%',
@@ -216,6 +206,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
+    marginTop: 10,
     marginBottom: 35,
     shadowColor: '#D31E00',
     shadowOffset: { width: 0, height: 4 },

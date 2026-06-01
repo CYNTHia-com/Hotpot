@@ -1,12 +1,14 @@
 import React, { useState, useRef } from 'react';
 import {StyleSheet,View,Image,Text,TextInput,TouchableOpacity,Dimensions,SafeAreaView,ScrollView,StatusBar,KeyboardAvoidingView,Platform} from 'react-native';
 import { Ionicons, MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
-import { Link, useRouter } from 'expo-router';
+import { Link, useRouter, useLocalSearchParams } from 'expo-router';
 import { authState } from '../../utils/authState';
 const { width } = Dimensions.get('window');
 
 export default function RegisterScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams();
+  const from = params?.from;
   const [fullName, setFullName] = useState('');
   const [contactInfo, setContactInfo] = useState('');
   const [password, setPassword] = useState('');
@@ -121,12 +123,21 @@ export default function RegisterScreen() {
                 phone: !contactInfo.includes('@') ? contactInfo.trim() : '+250796571258',
                 avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&q=80'
               };
+              // Save user info but DON'T set hasAccount yet — that happens after OTP verification
               authState.set({ 
                 isLoggedIn: true, 
-                hasAccount: true,
+                hasAccount: false,
                 user: updatedUser
               });
-              router.replace('/(tabs)/profile');
+              if (from === 'add_to_cart') {
+                router.replace({
+                  pathname: '/(auth)/verify',
+                  params: { from: 'add_to_cart' }
+                });
+              } else {
+                // Normal register flow also goes through verification
+                router.replace('/(auth)/verify');
+              }
             }}
           >
             <Text style={styles.registerButtonText}>Register</Text>

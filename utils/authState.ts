@@ -1,8 +1,9 @@
-type AuthListener = (state: { isLoggedIn: boolean; hasAccount: boolean; user: any }) => void;
+type AuthListener = (state: { isLoggedIn: boolean; hasAccount: boolean; referralCode: string | undefined; user: any }) => void;
 
 let state = {
   isLoggedIn: true, // Default to logged in so they see their profile initially
   hasAccount: false,
+  referralCode: undefined as string | undefined,
   user: {
     name: 'Cynthia Ingabire',
     email: 'cynthia@hotpot.com',

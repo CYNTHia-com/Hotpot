@@ -33,7 +33,7 @@ export default function FavoritesScreen() {
       price: '8,500 RWF',
       rating: '4.8',
       deliveryTime: '25-35 min',
-      image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=300&q=80',
+      image: require('../assets/images/food_pizza.png'),
     },
     {
       id: 'fav-3',
@@ -42,7 +42,7 @@ export default function FavoritesScreen() {
       price: '3,800 RWF',
       rating: '4.7',
       deliveryTime: '15-25 min',
-      image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=300&q=80',
+      image: require('../assets/images/food_burger.png'),
     },
     {
       id: 'fav-4',
@@ -51,7 +51,7 @@ export default function FavoritesScreen() {
       price: '2,200 RWF',
       rating: '4.6',
       deliveryTime: '10-20 min',
-      image: 'https://images.unsplash.com/photo-1576107232684-1279f390859f?w=300&q=80',
+      image: require('../assets/images/potatoes.png'),
     }
   ]);
 

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { StyleSheet, View, Text, Image, SafeAreaView, ScrollView, Dimensions, TouchableOpacity, TextInput, StatusBar, ActivityIndicator, Modal } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { languageState, LanguageCode } from '../../utils/languageState';
 import { authState } from '../../utils/authState';
 import { cartState } from '../../utils/cartState';
@@ -24,9 +25,9 @@ const POPULAR_ITEMS = [
     id: 'p4', // Matched with Pizza categories
     name: 'Pepperoni Pizza',
     rating: '4.8',
-    time: '25 min',
-    fee: '1,500 RWF',
-    price: '11,000 RWF',
+    time: '20 min',
+    fee: 'Free',
+    price: '11,000rwf',
     image: require('../../assets/images/food_pizza.png'),
   },
   {
@@ -34,8 +35,8 @@ const POPULAR_ITEMS = [
     name: 'Chicken Shawarma',
     rating: '4.9',
     time: '15 min',
-    fee: '1,500 RWF',
-    price: '7,000 RWF',
+    fee: '1,500',
+    price: '7,000rwf',
     image: require('../../assets/images/food_shawarma.png'),
   },
   {
@@ -43,8 +44,8 @@ const POPULAR_ITEMS = [
     name: 'Crispy Wings Basket',
     rating: '4.9',
     time: '20 min',
-    fee: '1,500 RWF',
-    price: '8,000 RWF',
+    fee: '1,500',
+    price: '8,000rwf',
     image: require('../../assets/images/pop.png'),
   },
 ];
@@ -53,23 +54,23 @@ const INITIAL_MENU_ITEMS = [
   {
     id: 'b1',
     name: 'Chicken Burger',
-    description: 'Crispy fried chicken breast, fresh lettuce, tomato, and...',
-    price: '6,500 RWF',
+    description: 'Double beef, cheddar,...',
+    price: '6,000rwf',
     image: require('../../assets/images/food_burger.png'),
   },
   {
     id: 'm2',
     name: 'Beef Cheese Potatoes',
-    description: 'Golden fries topped with juicy, savory roast beef, and...',
-    price: '7,000 RWF',
+    description: 'Slow cooked with local...',
+    price: '7,000rwf',
     image: require('../../assets/images/potatoes.png'),
   },
   {
     id: 'f1',
     name: 'Plain Chips',
-    description: 'Thinly sliced, golden-fried potatoes seasoned with s...',
-    price: '2,000 RWF',
-    image: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=400&q=80',
+    description: 'Quinoa, avocado, fresh...',
+    price: '3,000rwf',
+    image: require('../../assets/images/potatoes.png'),
   },
 ];
 
@@ -78,15 +79,15 @@ const MORE_MENU_ITEMS = [
     id: 'p1',
     name: 'Veggie Pizza',
     description: 'Fresh vegetables on a crispy crust with melted cheese.',
-    price: '9,500 RWF',
+    price: '9,500rwf',
     image: require('../../assets/images/food_pizza.png'),
   },
   {
     id: 'c1',
     name: 'BBQ Chicken Wings',
     description: 'Spicy and sweet BBQ wings served with ranch dip.',
-    price: '8,000 RWF',
-    image: 'https://images.unsplash.com/photo-1524114664604-cd8133cd67ad?w=400&q=80',
+    price: '8,000rwf',
+    image: require('../../assets/images/pop.png'),
   },
 ];
 
@@ -147,11 +148,9 @@ export default function HomeScreen() {
   };
 
   const handleAddToCart = (item: any) => {
-    cartState.addToCart({
-      id: item.id,
-      name: item.name,
-      price: item.price,
-      image: item.image
+    router.push({
+      pathname: '/(auth)/register',
+      params: { from: 'add_to_cart' }
     });
   };
 
@@ -173,30 +172,37 @@ export default function HomeScreen() {
 
         {/* Right Side: Auth or Profile */}
         <View style={styles.headerAuthContainer}>
-          <TouchableOpacity style={[styles.notificationButton, { marginRight: 12 }]} onPress={() => router.push('/notifications' as any)}>
-            <Ionicons name="notifications-outline" size={24} color="#333" />
+          <TouchableOpacity style={styles.notificationButton} onPress={() => router.push('/notifications' as any)}>
+            <Ionicons name="notifications-outline" size={22} color="#333" />
           </TouchableOpacity>
           
-          {session.isLoggedIn ? (
-            <TouchableOpacity style={styles.profileButton} onPress={() => router.push('/(tabs)/profile')}>
-              <Image 
-                source={{ uri: session.user.avatar }} 
-                style={styles.profileImage} 
-              />
-            </TouchableOpacity>
-          ) : (
-            <>
-              <TouchableOpacity onPress={() => router.push('/(auth)/login')} style={styles.loginHeaderButton}>
-                <Text style={styles.loginHeaderText}>Login</Text>
-              </TouchableOpacity>
-              {!session.hasAccount && (
-                <TouchableOpacity onPress={() => router.push('/(auth)/register')} style={styles.registerHeaderButton}>
-                  <Text style={styles.registerHeaderText}>Register</Text>
-                </TouchableOpacity>
-              )}
-            </>
-          )}
+          <TouchableOpacity 
+            style={styles.profileButton} 
+            onPress={() => router.push(session.isLoggedIn ? '/(tabs)/profile' : '/(auth)/login')}
+          >
+            <Image 
+              source={{ uri: session.isLoggedIn ? session.user.avatar : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&q=80' }} 
+              style={styles.profileImage} 
+            />
+          </TouchableOpacity>
         </View>
+      </View>
+
+      {/* Search Bar (Pill shaped, with active Search Button - Sticky below Header) */}
+      <View style={styles.searchContainer}>
+        <Ionicons name="search-outline" size={20} color="#999" style={styles.searchIcon} />
+        <TextInput 
+          style={styles.searchInput}
+          placeholder={languageState.t('search_placeholder', 'What would you like to eat today?', activeLang)}
+          placeholderTextColor="#999"
+          value={searchText}
+          onChangeText={setSearchText}
+          onSubmitEditing={handleSearchSubmit}
+          returnKeyType="search"
+        />
+        <TouchableOpacity style={styles.searchButton} onPress={handleSearchSubmit}>
+          <Text style={styles.searchButtonText}>{languageState.t('search', 'Search', activeLang)}</Text>
+        </TouchableOpacity>
       </View>
 
       <ScrollView 
@@ -211,26 +217,14 @@ export default function HomeScreen() {
         }}
         scrollEventThrottle={250}
       >
-        
-        {/* Search Bar */}
-        <View style={styles.searchContainer}>
-          <Ionicons name="search-outline" size={20} color="#999" style={styles.searchIcon} />
-          <TextInput 
-            style={styles.searchInput}
-            placeholder={languageState.t('search_placeholder', 'What would you like to eat today?', activeLang)}
-            placeholderTextColor="#999"
-            value={searchText}
-            onChangeText={setSearchText}
-            onSubmitEditing={handleSearchSubmit}
-            returnKeyType="search"
-          />
-          <TouchableOpacity onPress={handleSearchSubmit} style={styles.searchButtonSubmit}>
-            <Text style={styles.searchButtonSubmitText}>{languageState.t('search', 'Search', activeLang)}</Text>
-          </TouchableOpacity>
-        </View>
 
-        {/* Promo Banner */}
-        <View style={styles.promoBanner}>
+        {/* Promo Banner with Linear Gradient */}
+        <LinearGradient
+          colors={['#E52B13', '#A83B1E', '#1C0D0A']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.promoBanner}
+        >
           <View style={styles.promoContent}>
             <View style={styles.promoBadge}>
               <Text style={styles.promoBadgeText}>{languageState.t('limited_offer', 'Limited Offer', activeLang)}</Text>
@@ -244,6 +238,13 @@ export default function HomeScreen() {
             source={require('../../assets/images/food_pizza.png')} 
             style={styles.promoImage} 
           />
+        </LinearGradient>
+
+        {/* Promo Pagination Dots */}
+        <View style={styles.paginationDots}>
+          <View style={[styles.dot, styles.activeDot]} />
+          <View style={styles.dot} />
+          <View style={styles.dot} />
         </View>
 
 
@@ -270,7 +271,7 @@ export default function HomeScreen() {
                   {cat.iconType === 'image' ? (
                     <Image 
                       source={cat.icon as any} 
-                      style={{ width: 44, height: 44, borderRadius: 22 }} 
+                      style={{ width: 44, height: 44, borderRadius: 0 }} 
                       resizeMode="contain"
                     />
 
@@ -379,27 +380,7 @@ export default function HomeScreen() {
 
       </ScrollView>
 
-      {/* Floating Basket Indicator */}
-      {cartInfo.items.length > 0 && (
-        <TouchableOpacity 
-          style={styles.floatingBasket}
-          onPress={() => router.push('/(tabs)/cart')}
-          activeOpacity={0.9}
-        >
-          <View style={styles.basketLeft}>
-            <View style={styles.basketIconBg}>
-              <Ionicons name="cart" size={20} color="#D31E00" />
-              <View style={styles.badgeCount}>
-                <Text style={styles.badgeText}>
-                  {cartInfo.items.reduce((sum, i) => sum + i.quantity, 0)}
-                </Text>
-              </View>
-            </View>
-            <Text style={styles.basketText}>{languageState.t('view_basket', 'View Basket', activeLang)}</Text>
-          </View>
-          <Text style={styles.basketPrice}>{cartInfo.total.toLocaleString()} RWF</Text>
-        </TouchableOpacity>
-      )}
+
 
       {/* See All Categories Modal */}
       <Modal
@@ -431,7 +412,7 @@ export default function HomeScreen() {
                     {cat.iconType === 'image' ? (
                       <Image 
                         source={cat.icon as any} 
-                        style={{ width: 50, height: 50, borderRadius: 25 }} 
+                        style={{ width: 50, height: 50, borderRadius: 0 }} 
                         resizeMode="contain"
                       />
                     ) : cat.iconType === 'material' ? (
@@ -556,7 +537,15 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   notificationButton: {
-    padding: 4,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#EEEEEE',
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 10,
   },
   headerAuthContainer: {
     flexDirection: 'row',
@@ -599,14 +588,13 @@ const styles = StyleSheet.create({
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: '#F5F5F5',
     marginHorizontal: 20,
-    paddingHorizontal: 15,
+    paddingLeft: 15,
+    paddingRight: 6,
     height: 50,
-    borderRadius: 12,
+    borderRadius: 25,
     marginBottom: 20,
-    borderWidth: 1,
-    borderColor: '#EEEEEE',
   },
   searchIcon: {
     marginRight: 10,
@@ -615,29 +603,30 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     color: '#333',
+    height: '100%',
+    padding: 0,
   },
-  searchButtonSubmit: {
+  searchButton: {
     backgroundColor: '#D31E00',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-    marginLeft: 8,
+    paddingHorizontal: 18,
+    height: 38,
+    borderRadius: 19,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  searchButtonSubmitText: {
-    color: '#fff',
-    fontSize: 14,
+  searchButtonText: {
+    color: '#FFFFFF',
     fontWeight: 'bold',
+    fontSize: 14,
   },
   promoBanner: {
-    backgroundColor: '#A83B1E', // Dark orange/red
     marginHorizontal: 20,
-    borderRadius: 16,
+    borderRadius: 20,
     padding: 20,
     flexDirection: 'row',
     alignItems: 'center',
     overflow: 'hidden',
     height: 150,
-    marginBottom: 25,
   },
   promoContent: {
     flex: 1,
@@ -647,7 +636,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFB800',
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 8,
+    borderRadius: 12,
     alignSelf: 'flex-start',
     marginBottom: 10,
   },
@@ -683,12 +672,30 @@ const styles = StyleSheet.create({
     top: 0,
     borderRadius: 75,
   },
+  paginationDots: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 12,
+    marginBottom: 20,
+  },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#E0E0E0',
+    marginHorizontal: 3,
+  },
+  activeDot: {
+    width: 18,
+    backgroundColor: '#D31E00',
+  },
   registerBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#E3F2FD', 
     marginHorizontal: 20,
-    borderRadius: 16,
+    borderRadius: 0,
     padding: 15,
     marginBottom: 20,
     borderWidth: 1,
@@ -698,7 +705,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#1E88E5',
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: 0,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 15,
@@ -777,7 +784,12 @@ const styles = StyleSheet.create({
     padding: 12,
     marginHorizontal: 5,
     borderWidth: 1,
-    borderColor: '#EEEEEE',
+    borderColor: '#F0F0F0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 3,
   },
   popularImage: {
     width: '100%',
@@ -789,12 +801,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 20,
     right: 20,
-    backgroundColor: '#fff',
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
   },
   ratingText: {
     fontSize: 12,
@@ -830,9 +842,9 @@ const styles = StyleSheet.create({
   },
   addButton: {
     backgroundColor: '#D31E00',
-    width: 28,
-    height: 28,
-    borderRadius: 8,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -870,7 +882,12 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 15,
     borderWidth: 1,
-    borderColor: '#EEEEEE',
+    borderColor: '#F2F2F2',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.02,
+    shadowRadius: 5,
+    elevation: 1,
     alignItems: 'center',
   },
   menuItemImage: {
@@ -903,7 +920,7 @@ const styles = StyleSheet.create({
     width: 35,
     height: 35,
     borderRadius: 17.5,
-    backgroundColor: '#F5EAE9',
+    backgroundColor: '#FFF0EE',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -928,8 +945,8 @@ const styles = StyleSheet.create({
     bottom: 20,
     left: 20,
     right: 20,
-    backgroundColor: '#111111',
-    borderRadius: 28,
+    backgroundColor: '#1E1E1E',
+    borderRadius: 16,
     height: 56,
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -941,35 +958,14 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 8,
   },
-  basketLeft: {
+  basketRightRow: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  basketIconBg: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 10,
-  },
-  badgeCount: {
-    position: 'absolute',
-    top: -5,
-    right: -5,
-    backgroundColor: '#D31E00',
-    borderRadius: 8,
-    minWidth: 16,
-    height: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 4,
-  },
-  badgeText: {
-    color: '#FFFFFF',
-    fontSize: 9,
-    fontWeight: 'bold',
+  basketCountText: {
+    color: '#999999',
+    fontSize: 13,
+    marginRight: 15,
   },
   basketText: {
     color: '#FFFFFF',

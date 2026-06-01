@@ -3,6 +3,7 @@ import { StyleSheet, View, Text, Image, SafeAreaView, ScrollView, TouchableOpaci
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { cartState, CartItem } from '../../utils/cartState';
+import { authState } from '../../utils/authState';
 
 // Mock Category Data
 const CATEGORY_ITEMS: Record<string, any[]> = {
@@ -23,21 +24,21 @@ const CATEGORY_ITEMS: Record<string, any[]> = {
     { id: 's3', name: 'Vegetable Shawarma', price: 4500, priceStr: '4,500 RWF', desc: 'Grilled mixed vegetables, hummus, and tahini wrapped in fresh flatbread.', rating: '4.5', image: require('../../assets/images/food_shawarma.png') }
   ],
   'Fries & Side': [
-    { id: 'f1', name: 'Plain Chips', price: 3000, priceStr: '3,000 RWF', desc: 'Thinly sliced, golden-fried potatoes seasoned with salt.', rating: '4.7', image: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=400&q=80' },
-    { id: 'f2', name: 'Fried Chips', price: 3500, priceStr: '3,500 RWF', desc: 'Crispy, double-fried rustic potato wedges with ketchup.', rating: '4.6', image: 'https://images.unsplash.com/photo-1576107248962-1262d96c97a5?w=400&q=80' },
-    { id: 'f3', name: 'Chips Salad', price: 3500, priceStr: '3,500 RWF', desc: 'Golden fries combined with a fresh tomato, cucumber, and onion salad.', rating: '4.5', image: 'https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400&q=80' },
-    { id: 'f4', name: 'Cheese Potatoes', price: 3500, priceStr: '3,500 RWF', desc: 'Baked potato cubes loaded with melted mozzarella and cheddar cheese.', rating: '4.8', image: 'https://images.unsplash.com/photo-1518013006369-0b16f345511e?w=400&q=80' }
+    { id: 'f1', name: 'Plain Chips', price: 3000, priceStr: '3,000 RWF', desc: 'Thinly sliced, golden-fried potatoes seasoned with salt.', rating: '4.7', image: require('../../assets/images/potatoes.png') },
+    { id: 'f2', name: 'Fried Chips', price: 3500, priceStr: '3,500 RWF', desc: 'Crispy, double-fried rustic potato wedges with ketchup.', rating: '4.6', image: require('../../assets/images/potatoes.png') },
+    { id: 'f3', name: 'Chips Salad', price: 3500, priceStr: '3,500 RWF', desc: 'Golden fries combined with a fresh tomato, cucumber, and onion salad.', rating: '4.5', image: require('../../assets/images/potatoes.png') },
+    { id: 'f4', name: 'Cheese Potatoes', price: 3500, priceStr: '3,500 RWF', desc: 'Baked potato cubes loaded with melted mozzarella and cheddar cheese.', rating: '4.8', image: require('../../assets/images/potatoes.png') }
   ],
   Chicken: [
-    { id: 'c1', name: 'Chicken & rice port', price: 7000, priceStr: '7,000 RWF', desc: 'Grilled chicken breast served with savory spiced rice and salad.', rating: '4.8', image: 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=400&q=80' },
-    { id: 'c2', name: 'Chicken & spaghetti', price: 7000, priceStr: '7,000 RWF', desc: 'Spaghetti bolognese with crispy chicken drumstick and parmesan.', rating: '4.7', image: 'https://images.unsplash.com/photo-1546549032-9571cd6b27df?w=400&q=80' }
+    { id: 'c1', name: 'Chicken & rice port', price: 7000, priceStr: '7,000 RWF', desc: 'Grilled chicken breast served with savory spiced rice and salad.', rating: '4.8', image: require('../../assets/images/pop.png') },
+    { id: 'c2', name: 'Chicken & spaghetti', price: 7000, priceStr: '7,000 RWF', desc: 'Spaghetti bolognese with crispy chicken drumstick and parmesan.', rating: '4.7', image: require('../../assets/images/pop.png') }
   ],
   'Main Dishes': [
-    { id: 'm1', name: 'Chicken Cheese Potatoes', price: 7000, priceStr: '7,000 RWF', desc: 'Diced chicken breast, melted cheddar cheese over golden fries.', rating: '4.8', image: 'https://images.unsplash.com/photo-1576107248962-1262d96c97a5?w=400&q=80' },
+    { id: 'm1', name: 'Chicken Cheese Potatoes', price: 7000, priceStr: '7,000 RWF', desc: 'Diced chicken breast, melted cheddar cheese over golden fries.', rating: '4.8', image: require('../../assets/images/potatoes.png') },
     { id: 'm2', name: 'Beef Cheese Potatoes', price: 7000, priceStr: '7,000 RWF', desc: 'Shredded beef sirloin and warm cheese sauce over crispy potato slices.', rating: '4.8', image: require('../../assets/images/potatoes.png') },
-    { id: 'm3', name: 'Chicken Leg', price: 7000, priceStr: '7,000 RWF', desc: 'Slow-roasted chicken leg marinated in local herbs and honey glaze.', rating: '4.9', image: 'https://images.unsplash.com/photo-1569058242253-92a9c755a0ec?w=400&q=80' },
-    { id: 'm4', name: 'Beef Stew', price: 7500, priceStr: '7,500 RWF', desc: 'Tender beef chunks simmered with carrots, potatoes, and rich brown gravy.', rating: '4.7', image: 'https://images.unsplash.com/photo-1547592180-85f173990554?w=400&q=80' },
-    { id: 'm5', name: 'Chicken Stew', price: 7500, priceStr: '7,500 RWF', desc: 'Traditional chicken stew cooked with bell peppers, tomatoes, and local spices.', rating: '4.8', image: 'https://images.unsplash.com/photo-1604908176997-125f25cc6f3d?w=400&q=80' }
+    { id: 'm3', name: 'Chicken Leg', price: 7000, priceStr: '7,000 RWF', desc: 'Slow-roasted chicken leg marinated in local herbs and honey glaze.', rating: '4.9', image: require('../../assets/images/pop.png') },
+    { id: 'm4', name: 'Beef Stew', price: 7500, priceStr: '7,500 RWF', desc: 'Tender beef chunks simmered with carrots, potatoes, and rich brown gravy.', rating: '4.7', image: require('../../assets/images/main.png') },
+    { id: 'm5', name: 'Chicken Stew', price: 7500, priceStr: '7,500 RWF', desc: 'Traditional chicken stew cooked with bell peppers, tomatoes, and local spices.', rating: '4.8', image: require('../../assets/images/main.png') }
   ]
 };
 
@@ -78,11 +79,9 @@ export default function CategoryScreen() {
   });
 
   const handleAddToCart = (item: any) => {
-    cartState.addToCart({
-      id: item.id,
-      name: item.name,
-      price: item.price,
-      image: item.image,
+    router.push({
+      pathname: '/(auth)/register',
+      params: { from: 'add_to_cart' }
     });
   };
 
@@ -162,27 +161,7 @@ export default function CategoryScreen() {
         ))}
       </ScrollView>
 
-      {/* Floating Basket Indicator */}
-      {cartInfo.items.length > 0 && (
-        <TouchableOpacity 
-          style={styles.floatingBasket}
-          onPress={() => router.push('/(tabs)/cart')}
-          activeOpacity={0.9}
-        >
-          <View style={styles.basketLeft}>
-            <View style={styles.basketIconBg}>
-              <Ionicons name="cart" size={20} color="#D31E00" />
-              <View style={styles.badgeCount}>
-                <Text style={styles.badgeText}>
-                  {cartInfo.items.reduce((sum, i) => sum + i.quantity, 0)}
-                </Text>
-              </View>
-            </View>
-            <Text style={styles.basketText}>View Basket</Text>
-          </View>
-          <Text style={styles.basketPrice}>{cartInfo.total.toLocaleString()} RWF</Text>
-        </TouchableOpacity>
-      )}
+
     </SafeAreaView>
   );
 }

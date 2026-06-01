@@ -10,7 +10,7 @@ export default function OnboardingScreen() {
   // Animation values for premium transition
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.85)).current;
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<any>(null);
 
   useEffect(() => {
     // 1. Play premium entrance animation
@@ -31,7 +31,7 @@ export default function OnboardingScreen() {
     // 2. Automatically navigate to the welcome screen after 2.5 seconds
     timerRef.current = setTimeout(() => {
       navigateToWelcome();
-    }, 2500);
+    }, 4500);
 
     return () => {
       if (timerRef.current) {
@@ -81,7 +81,7 @@ export default function OnboardingScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#ff1a00',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
   accentDotActive: {
     width: 24,
     height: 6,
-    borderRadius: 3,
+    borderRadius: 0,
     backgroundColor: '#D31E00', // Brand Accent Red
   },
 });

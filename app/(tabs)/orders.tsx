@@ -11,7 +11,7 @@ const ACTIVE_ORDERS = [
     status: 'Out for Delivery',
     date: 'Today, 1:40 PM',
     rider: 'Emmanuel',
-    image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400&q=80',
+    image: require('../../assets/images/food_burger.png'),
   }
 ];
 
@@ -22,7 +22,7 @@ const PAST_ORDERS = [
     price: '11,000 RWF',
     status: 'Delivered',
     date: 'Yesterday, 8:15 PM',
-    image: 'https://images.unsplash.com/photo-1604382355076-af4b0eb60143?w=400&q=80',
+    image: require('../../assets/images/food_pizza.png'),
   },
   {
     id: 'HP-7431',
@@ -38,7 +38,7 @@ const PAST_ORDERS = [
     price: '10,000 RWF',
     status: 'Cancelled',
     date: '10 May 2026, 6:45 PM',
-    image: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=400&q=80',
+    image: require('../../assets/images/pop.png'),
   }
 ];
 

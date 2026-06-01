@@ -20,14 +20,17 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: '#A83B1E', // Orange/red active tint
+        tabBarActiveTintColor: '#D31E00', // Bright red active tint
         tabBarInactiveTintColor: '#999',
         headerShown: false,
         tabBarButton: HapticTab,
         tabBarStyle: {
-          height: 60,
-          paddingBottom: 10,
-          paddingTop: 5,
+          height: 65,
+          paddingBottom: 12,
+          paddingTop: 8,
+          backgroundColor: '#FFFFFF',
+          borderTopWidth: 1,
+          borderTopColor: '#F0F0F0',
         },
       }}>
       <Tabs.Screen

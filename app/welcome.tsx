@@ -95,14 +95,11 @@ export default function WelcomeScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       
-      {/* Top Section with Hotpot Logo */}
-      <View style={styles.logoHeader}>
-        <Image 
-          source={require('../assets/images/hotpot.png')} 
-          style={styles.logoImage} 
-          resizeMode="contain"
-        />
-      </View>
+      {/* Top Location Header */}
+      <TouchableOpacity style={styles.topLocationBar} onPress={() => setModalVisible(true)}>
+        <Ionicons name="location" size={20} color="#D31E00" />
+        <Text style={styles.topLocationText}>{languageState.t('choose_delivery', 'choose your delivery location', activeLang)}</Text>
+      </TouchableOpacity>
 
       {referralCode && (
         <View style={styles.referralBanner}>
@@ -120,56 +117,30 @@ export default function WelcomeScreen() {
 
       {/* Illustration Area */}
       <View style={styles.illustrationContainer}>
-        <View style={styles.riderCircleBg}>
-          <Image 
-            source={require('../assets/images/home.png')} 
-            style={styles.riderImage} 
-            resizeMode="contain"
-          />
-        </View>
+        <Image 
+          source={require('../assets/images/home.png')} 
+          style={styles.riderImage} 
+          resizeMode="contain"
+        />
       </View>
 
       {/* Text Content and Call to Action */}
       <View style={styles.contentCard}>
-        <Text style={styles.title}>{languageState.t('welcome_title', 'Hot meal, Fast Delivery', activeLang)}</Text>
+        <Text style={styles.title}>{languageState.t('welcome_title', 'Hot meal, Fast Delivery.', activeLang)}</Text>
         
         {!isLocationSearched ? (
           <>
             <Text style={styles.subtitle}>
-              {languageState.t('welcome_sub', 'Search your custom location to view local menus', activeLang)}
+              {languageState.t('welcome_sub', 'choose your location to explore hotPot Favorites', activeLang)}
             </Text>
 
-            {/* Custom Location Search Input */}
-            <View style={styles.inputContainer}>
-              <Ionicons name="location-outline" size={20} color="#999" style={styles.inputIcon} />
-              <TextInput 
-                style={styles.textInput}
-                placeholder={languageState.t('enter_location', 'Enter your location in Rwanda...', activeLang)}
-                placeholderTextColor="#999"
-                value={locationInput}
-                onChangeText={setLocationInput}
-              />
-            </View>
-
-            {locationInput.trim().length > 0 ? (
-              <TouchableOpacity 
-                style={styles.searchMapButton} 
-                onPress={handleSearchOnMap}
-                activeOpacity={0.85}
-              >
-                <Ionicons name="map-outline" size={20} color="#FFFFFF" style={styles.btnIcon} />
-                <Text style={styles.buttonText}>{languageState.t('search_location_map', 'Search Location on Map', activeLang)}</Text>
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity 
-                style={styles.selectButton} 
-                onPress={() => setModalVisible(true)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="location-outline" size={20} color="#FFFFFF" style={styles.btnIcon} />
-                <Text style={styles.selectButtonText}>{languageState.t('select_location', 'Select Location', activeLang)}</Text>
-              </TouchableOpacity>
-            )}
+            <TouchableOpacity 
+              style={styles.selectButton} 
+              onPress={() => setModalVisible(true)}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.selectButtonText}>{languageState.t('select_location', 'Select Location', activeLang)}</Text>
+            </TouchableOpacity>
           </>
         ) : (
           <>
@@ -361,7 +332,19 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-    justifyContent: 'space-between',
+  },
+  topLocationBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 15,
+    paddingBottom: 10,
+  },
+  topLocationText: {
+    fontSize: 15,
+    color: '#1A1A1A',
+    marginLeft: 8,
+    fontWeight: '500',
   },
   logoHeader: {
     alignItems: 'center',
@@ -369,7 +352,7 @@ const styles = StyleSheet.create({
     height: 80,
   },
   logoImage: {
-    width: 120,
+    width: 130,
     height: 45,
   },
   illustrationContainer: {
@@ -378,53 +361,36 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 20,
   },
-  riderCircleBg: {
-    width: width * 0.65,
-    height: width * 1.15,
-    borderRadius: 24,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: '#EEEEEE',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.1,
-    shadowRadius: 15,
-    elevation: 5,
-  },
   riderImage: {
-    width: '94%',
-    height: '94%',
+    width: '85%',
+    height: '85%',
   },
   contentCard: {
     paddingHorizontal: 30,
-    paddingBottom: 40,
+    paddingBottom: 50,
     alignItems: 'center',
   },
   title: {
-    fontSize: 26,
+    fontSize: 28,
     fontWeight: 'bold',
     color: '#1A1A1A',
     textAlign: 'center',
-    marginBottom: 10,
-    fontFamily: 'System',
+    marginBottom: 12,
   },
   subtitle: {
     fontSize: 15,
-    color: '#666666',
+    color: '#888888',
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: 30,
     paddingHorizontal: 10,
   },
   selectButton: {
-    backgroundColor: '#D31E00', // Brand Red
+    backgroundColor: '#D31E00',
     flexDirection: 'row',
     width: '100%',
     height: 56,
-    borderRadius: 28,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#D31E00',
@@ -448,8 +414,8 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: 0,
+    borderTopRightRadius: 0,
     maxHeight: '50%',
     paddingBottom: 30,
   },
@@ -477,7 +443,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 14,
     paddingHorizontal: 15,
-    borderRadius: 12,
+    borderRadius: 0,
     marginBottom: 8,
     backgroundColor: '#FAFAFA',
   },
@@ -488,7 +454,7 @@ const styles = StyleSheet.create({
   pinCircle: {
     width: 34,
     height: 34,
-    borderRadius: 17,
+    borderRadius: 0,
     backgroundColor: '#FFF2F0',
     justifyContent: 'center',
     alignItems: 'center',
@@ -505,7 +471,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F5F5F5',
     width: '100%',
     height: 56,
-    borderRadius: 14,
+    borderRadius: 0,
     paddingHorizontal: 16,
     marginBottom: 16,
     borderWidth: 1,
@@ -525,7 +491,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     width: '100%',
     height: 56,
-    borderRadius: 28,
+    borderRadius: 0,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000000',
@@ -543,7 +509,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#E8F5E9',
     width: '100%',
     padding: 20,
-    borderRadius: 16,
+    borderRadius: 0,
     alignItems: 'center',
     marginBottom: 20,
     borderWidth: 1,
@@ -582,7 +548,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     width: '100%',
     height: 56,
-    borderRadius: 28,
+    borderRadius: 0,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#D31E00',
@@ -606,7 +572,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     width: '90%',
     height: '75%',
-    borderRadius: 24,
+    borderRadius: 0,
     overflow: 'hidden',
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 10 },
@@ -676,7 +642,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 12,
+    borderRadius: 0,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
@@ -717,7 +683,7 @@ const styles = StyleSheet.create({
   pulsingCircle: {
     width: 60,
     height: 60,
-    borderRadius: 30,
+    borderRadius: 0,
     backgroundColor: 'rgba(211, 30, 0, 0.15)',
     justifyContent: 'center',
     alignItems: 'center',
@@ -728,8 +694,8 @@ const styles = StyleSheet.create({
   },
   mapConfirmCard: {
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: 0,
+    borderTopRightRadius: 0,
     padding: 20,
     borderTopWidth: 1,
     borderTopColor: '#EEEEEE',
@@ -761,7 +727,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#D31E00',
     width: '100%',
     height: 50,
-    borderRadius: 25,
+    borderRadius: 0,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#D31E00',
@@ -779,7 +745,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     width: '100%',
     height: 44,
-    borderRadius: 22,
+    borderRadius: 0,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
@@ -808,7 +774,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#E8F5E9',
     borderColor: '#C8E6C9',
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 0,
     marginHorizontal: 20,
     padding: 12,
     marginTop: 10,
@@ -817,7 +783,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#C8E6C9',
     width: 32,
     height: 32,
-    borderRadius: 16,
+    borderRadius: 0,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,

@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { cartState } from '../../utils/cartState';
 import { languageState, LanguageCode } from '../../utils/languageState';
+import { authState } from '../../utils/authState';
 
 const BURGER_FILTERS = ['All Burgers', 'Beef', 'Chicken', 'Vegan'];
 const SHAWARMA_FILTERS = ['All Wraps', 'Popular', 'Deals'];
@@ -17,7 +18,7 @@ const BURGERS = [
     price: '6,000 rwf',
     rating: '4.8 (120+)',
     description: 'Crispy fried chicken breast, fresh lettuce, tomato, and zesty mayo on a toasted bun.',
-    image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600&q=80',
+    image: require('../../assets/images/food_burger.png'),
     isVegan: false,
     type: 'burger',
     buttonColor: '#D31E00'
@@ -28,7 +29,7 @@ const BURGERS = [
     price: '6,000 rwf',
     rating: '4.9 (240+)',
     description: 'Juicy gourmet beef patty with melted cheese, fresh lettuce, and onions on a brioche bun.',
-    image: 'https://images.unsplash.com/photo-1550547660-d9450f859349?w=600&q=80',
+    image: require('../../assets/images/food_burger.png'),
     isVegan: false,
     type: 'burger',
     buttonColor: '#A83B1E'
@@ -39,7 +40,7 @@ const BURGERS = [
     price: '4,500 rwf',
     rating: '4.7 (85+)',
     description: 'Plant-based patty served with fresh avocado, sprouts, and a light herb dressing.',
-    image: 'https://images.unsplash.com/photo-1585238342024-78d387f4a707?w=600&q=80',
+    image: require('../../assets/images/food_burger.png'),
     isVegan: true,
     type: 'burger',
     buttonColor: '#A83B1E'
@@ -63,7 +64,7 @@ const SHAWARMAS = [
     price: '7,000 RWF',
     rating: '4.9',
     description: 'Tender grilled chicken shawarma with garlic sauce, pickles, and crisp lettuce.',
-    image: 'https://images.unsplash.com/photo-1529006557810-274b9b2fc783?w=600&q=80',
+    image: require('../../assets/images/food_shawarma.png'),
     isVegan: false,
     type: 'shawarma'
   },
@@ -73,7 +74,7 @@ const SHAWARMAS = [
     price: '4,500 RWF',
     rating: '4.7',
     description: 'Fresh Mediterranean vegetable shawarma with falafel, hummus, and crunchy greens.',
-    image: 'https://images.unsplash.com/photo-1541614101331-1a5a3a194e92?w=600&q=80',
+    image: require('../../assets/images/food_shawarma.png'),
     isVegan: true,
     type: 'shawarma'
   }
@@ -86,7 +87,7 @@ const PIZZAS = [
     price: '9,000 RWF',
     rating: '4.8 (150+)',
     description: 'A timeless classic featuring our house-made tomato sauce, fresh buffalo mozzarella, and aromatic basil leaves.',
-    image: 'https://images.unsplash.com/photo-1604068549290-dea0e4a305ca?w=600&q=80',
+    image: require('../../assets/images/food_pizza.png'),
     isVegan: false,
     type: 'pizza',
     isCheesy: true,
@@ -100,7 +101,7 @@ const PIZZAS = [
     price: '11,000 RWF',
     rating: '4.7 (95+)',
     description: 'Hearty and satisfying, topped with slow-cooked beef ragu, rich tomato sauce, and a generous layer of melted cheese.',
-    image: 'https://images.unsplash.com/photo-1593560708920-61dd98c46a4e?w=600&q=80',
+    image: require('../../assets/images/food_pizza.png'),
     isVegan: false,
     type: 'pizza',
     isCheesy: true,
@@ -114,7 +115,7 @@ const PIZZAS = [
     price: '11,000 RWF',
     rating: '4.9 (180+)',
     description: 'Tender grilled chicken tossed in smoky BBQ sauce, paired with red onions and premium mozzarella cheese.',
-    image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600&q=80',
+    image: require('../../assets/images/food_pizza.png'),
     isVegan: false,
     type: 'pizza',
     isCheesy: true,
@@ -128,7 +129,7 @@ const PIZZAS = [
     price: '11,000 RWF',
     rating: '4.6 (70+)',
     description: 'A garden-fresh medley of crisp bell peppers, black olives, sliced mushrooms, and farm-fresh garden vegetables.',
-    image: 'https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?w=600&q=80',
+    image: require('../../assets/images/food_pizza.png'),
     isVegan: false,
     type: 'pizza',
     isCheesy: true,
@@ -142,7 +143,7 @@ const PIZZAS = [
     price: '11,000 RWF',
     rating: '4.8 (110+)',
     description: 'The ultimate feast: a delicious quartering of beef, spicy sausage, tender chicken, and savory mushrooms.',
-    image: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=600&q=80',
+    image: require('../../assets/images/food_pizza.png'),
     isVegan: false,
     type: 'pizza',
     isCheesy: false,
@@ -156,7 +157,7 @@ const PIZZAS = [
     price: '11,000 RWF',
     rating: '4.8 (210+)',
     description: 'Generous layers of premium spicy pepperoni slices on top of our signature gooey cheese blend.',
-    image: 'https://images.unsplash.com/photo-1628840042765-356cda07504e?w=600&q=80',
+    image: require('../../assets/images/food_pizza.png'),
     isVegan: false,
     type: 'pizza',
     isCheesy: true,
@@ -198,7 +199,15 @@ export default function SearchScreen() {
       price: item.price,
       image: item.image
     });
-    router.push('/(tabs)/cart');
+    
+    if (!authState.get().hasAccount) {
+      router.push({
+        pathname: '/(auth)/register',
+        params: { from: 'add_to_cart' }
+      });
+    } else {
+      router.push('/(tabs)/cart');
+    }
   };
 
   useEffect(() => {
@@ -311,21 +320,16 @@ export default function SearchScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#FDFDFD" />
       
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <TouchableOpacity onPress={() => router.push('/(tabs)')} style={styles.iconButton}>
-            <Ionicons name="arrow-back" size={24} color="#A83B1E" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>{isAll ? languageState.t('search_all', 'Search All', activeLang) : currentCategory}</Text>
-        </View>
-        <View style={styles.headerRight}>
-          <TouchableOpacity style={styles.iconButton}>
-            <Ionicons name="notifications-outline" size={24} color="#A83B1E" />
-          </TouchableOpacity>
-        </View>
+      {/* Header with back button and Title */}
+      <View style={styles.headerContainer}>
+        <TouchableOpacity onPress={() => router.push('/(tabs)')} style={styles.backButton}>
+          <Ionicons name="arrow-back" size={24} color="#A83B1E" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>{languageState.t('search_food', 'Search Food', activeLang)}</Text>
+        <View style={{ width: 40 }} />
       </View>
 
+      {/* Full-width Search Bar below the header */}
       <View style={styles.searchContainer}>
         <Ionicons name="search-outline" size={20} color="#999" style={styles.searchIcon} />
         <TextInput 
@@ -333,12 +337,17 @@ export default function SearchScreen() {
           placeholder={languageState.t('search_for_food', 'Search for food...', activeLang)}
           placeholderTextColor="#999"
           value={localSearchText}
-          onChangeText={setLocalSearchText}
+          onChangeText={handleSearchLogic}
           onSubmitEditing={handleLocalSearch}
           returnKeyType="search"
         />
-        <TouchableOpacity onPress={handleLocalSearch} style={styles.searchButtonSubmit}>
-          <Text style={styles.searchButtonSubmitText}>{languageState.t('search', 'Search', activeLang)}</Text>
+        {localSearchText.length > 0 && (
+          <TouchableOpacity onPress={() => handleSearchLogic('')} style={styles.clearIconContainer}>
+            <Ionicons name="close-circle" size={18} color="#999" style={{ marginRight: 8 }} />
+          </TouchableOpacity>
+        )}
+        <TouchableOpacity style={styles.searchButton} onPress={handleLocalSearch}>
+          <Text style={styles.searchButtonText}>{languageState.t('search', 'Search', activeLang)}</Text>
         </TouchableOpacity>
       </View>
 
@@ -361,72 +370,84 @@ export default function SearchScreen() {
 
         {/* Food List */}
         <View style={styles.foodList}>
-          {data.map((item) => {
-            const isItemShawarma = item.type === 'shawarma';
-
-            return (
-              <View key={item.id} style={styles.foodCard}>
-                <View style={styles.imageContainer}>
-                  <Image source={typeof item.image === 'string' ? { uri: item.image } : item.image} style={styles.foodImage} resizeMode="cover" />
-                  {!isItemShawarma && (
-                    <TouchableOpacity style={styles.favoriteButton}>
-                      <Ionicons name="heart" size={20} color="#A83B1E" />
-                    </TouchableOpacity>
-                  )}
-                  {isItemShawarma && (
-                    <View style={styles.shawarmaRatingBadge}>
-                      <Ionicons name="star" size={14} color="#FFB800" />
-                      <Text style={styles.ratingTextBadge}>{item.rating}</Text>
-                    </View>
-                  )}
-                </View>
-                
-                <View style={styles.cardContent}>
-                  <View style={styles.titleRow}>
-                    <Text style={styles.foodName}>{item.name}</Text>
-                    <Text style={styles.foodPrice}>{item.price}</Text>
-                  </View>
-
-                  {item.isVegan && (
-                    <View style={styles.veganBadge}>
-                      <Ionicons name="leaf" size={12} color="#4CAF50" />
-                      <Text style={styles.veganText}>Vegan Friendly</Text>
-                    </View>
-                  )}
-                  
-                  {!isItemShawarma && !item.isVegan && (
-                    <View style={styles.ratingRow}>
-                      <Ionicons name="star" size={14} color="#FFB800" />
-                      <Text style={styles.ratingText}>{item.rating}</Text>
-                    </View>
-                  )}
-                  
-                  <Text style={styles.description}>{item.description}</Text>
-
-                  {(item as any).tags && (
-                    <View style={styles.tagsContainer}>
-                      {(item as any).tags.map((tag: string) => (
-                        <View key={tag} style={styles.tagChip}>
-                          <Text style={styles.tagText}>{tag.toUpperCase()}</Text>
-                        </View>
-                      ))}
-                    </View>
-                  )}
-                  
-                  <TouchableOpacity 
-                    style={[
-                      styles.addToCartButton, 
-                      (item as any).buttonColor ? { backgroundColor: (item as any).buttonColor } : null
-                    ]}
-                    onPress={() => handleAddToCart(item)}
-                  >
-                    <Ionicons name="cart-outline" size={20} color="#fff" style={styles.cartIcon} />
-                    <Text style={styles.addToCartText}>{languageState.t('add_to_cart', 'Add to Cart', activeLang)}</Text>
-                  </TouchableOpacity>
-                </View>
+          {data.length === 0 ? (
+            <View style={styles.emptySearchContainer}>
+              <View style={styles.emptyIconCircle}>
+                <Ionicons name="search-outline" size={40} color="#D31E00" />
               </View>
-            );
-          })}
+              <Text style={styles.emptySearchTitle}>No Results Found</Text>
+              <Text style={styles.emptySearchSubtitle}>
+                We couldn't find anything matching "{localSearchText}". Try searching for another keyword or browse our categories.
+              </Text>
+            </View>
+          ) : (
+            data.map((item) => {
+              const isItemShawarma = item.type === 'shawarma';
+
+              return (
+                <View key={item.id} style={styles.foodCard}>
+                  <View style={styles.imageContainer}>
+                    <Image source={typeof item.image === 'string' ? { uri: item.image } : item.image} style={styles.foodImage} resizeMode="cover" />
+                    {!isItemShawarma && (
+                      <TouchableOpacity style={styles.favoriteButton}>
+                        <Ionicons name="heart" size={20} color="#A83B1E" />
+                      </TouchableOpacity>
+                    )}
+                    {isItemShawarma && (
+                      <View style={styles.shawarmaRatingBadge}>
+                        <Ionicons name="star" size={14} color="#FFB800" />
+                        <Text style={styles.ratingTextBadge}>{item.rating}</Text>
+                      </View>
+                    )}
+                  </View>
+                  
+                  <View style={styles.cardContent}>
+                    <View style={styles.titleRow}>
+                      <Text style={styles.foodName}>{item.name}</Text>
+                      <Text style={styles.foodPrice}>{item.price}</Text>
+                    </View>
+
+                    {item.isVegan && (
+                      <View style={styles.veganBadge}>
+                        <Ionicons name="leaf" size={12} color="#4CAF50" />
+                        <Text style={styles.veganText}>Vegan Friendly</Text>
+                      </View>
+                    )}
+                    
+                    {!isItemShawarma && !item.isVegan && (
+                      <View style={styles.ratingRow}>
+                        <Ionicons name="star" size={14} color="#FFB800" />
+                        <Text style={styles.ratingText}>{item.rating}</Text>
+                      </View>
+                    )}
+                    
+                    <Text style={styles.description}>{item.description}</Text>
+
+                    {(item as any).tags && (
+                      <View style={styles.tagsContainer}>
+                        {(item as any).tags.map((tag: string) => (
+                          <View key={tag} style={styles.tagChip}>
+                            <Text style={styles.tagText}>{tag.toUpperCase()}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    )}
+                    
+                    <TouchableOpacity 
+                      style={[
+                        styles.addToCartButton, 
+                        (item as any).buttonColor ? { backgroundColor: (item as any).buttonColor } : null
+                      ]}
+                      onPress={() => handleAddToCart(item)}
+                    >
+                      <Ionicons name="cart-outline" size={20} color="#fff" style={styles.cartIcon} />
+                      <Text style={styles.addToCartText}>{languageState.t('add_to_cart', 'Add to Cart', activeLang)}</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              );
+            })
+          )}
         </View>
 
       </ScrollView>
@@ -440,40 +461,35 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FDFDFD', 
   },
-  header: {
+  headerContainer: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'center',
     paddingHorizontal: 20,
-    paddingVertical: 15,
+    paddingTop: 10,
+    paddingBottom: 10,
+    backgroundColor: '#FDFDFD',
   },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  iconButton: {
-    padding: 5,
+  backButton: {
+    padding: 8,
   },
   headerTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: 'bold',
-    color: '#A83B1E',
-    marginLeft: 15,
-  },
-  headerRight: {
-    flexDirection: 'row',
+    color: '#000',
+    textAlign: 'center',
+    flex: 1,
   },
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: '#F5F5F5',
     marginHorizontal: 20,
-    paddingHorizontal: 15,
+    paddingLeft: 15,
+    paddingRight: 6,
     height: 50,
-    borderRadius: 12,
+    borderRadius: 25,
     marginBottom: 15,
-    borderWidth: 1,
-    borderColor: '#EEEEEE',
   },
   searchIcon: {
     marginRight: 10,
@@ -482,18 +498,24 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     color: '#333',
+    height: '100%',
+    padding: 0,
   },
-  searchButtonSubmit: {
+  searchButton: {
     backgroundColor: '#D31E00',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-    marginLeft: 8,
+    paddingHorizontal: 18,
+    height: 38,
+    borderRadius: 19,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  searchButtonSubmitText: {
-    color: '#fff',
-    fontSize: 14,
+  searchButtonText: {
+    color: '#FFFFFF',
     fontWeight: 'bold',
+    fontSize: 14,
+  },
+  clearIconContainer: {
+    padding: 4,
   },
   scrollContent: {
     paddingBottom: 100, 
@@ -725,5 +747,32 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: 'bold',
     color: '#777777',
+  },
+  emptySearchContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 60,
+    paddingHorizontal: 20,
+  },
+  emptyIconCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: '#FFF2F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
+  emptySearchTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#333333',
+    marginBottom: 10,
+  },
+  emptySearchSubtitle: {
+    fontSize: 14,
+    color: '#888888',
+    textAlign: 'center',
+    lineHeight: 20,
   },
 });

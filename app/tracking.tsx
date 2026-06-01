@@ -87,8 +87,13 @@ export default function TrackingScreen() {
 
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Live Tracking</Text>
-        <Text style={styles.headerSubtitle}>Order #HP-9831</Text>
+        <TouchableOpacity onPress={() => router.replace('/(tabs)')} style={styles.backButton}>
+          <Ionicons name="arrow-back" size={24} color="#000" />
+        </TouchableOpacity>
+        <View style={styles.headerTextContainer}>
+          <Text style={styles.headerTitle}>Live Tracking</Text>
+          <Text style={styles.headerSubtitle}>Order #HP-9831</Text>
+        </View>
       </View>
 
       {/* Interactive Google Map Area */}
@@ -249,10 +254,19 @@ const styles = StyleSheet.create({
     backgroundColor: '#FDFDFD',
   },
   header: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: 20,
     paddingVertical: 15,
     borderBottomWidth: 1,
     borderColor: '#EEEEEE',
+  },
+  backButton: {
+    marginRight: 15,
+    padding: 4,
+  },
+  headerTextContainer: {
+    flex: 1,
   },
   headerTitle: {
     fontSize: 20,
