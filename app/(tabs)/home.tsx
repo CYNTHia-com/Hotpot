@@ -14,9 +14,6 @@ import { CategoryPill } from '../../components/CategoryPill';
 import { FoodCard } from '../../components/FoodCard';
 import { MenuRow } from '../../components/MenuRow';
 import { PromoCarousel } from '../../components/PromoCarousel';
-import { ViewBasketBar } from '../../components/ViewBasketBar';
-import { ThemeToggle } from '../../components/ThemeToggle';
-import { LanguageSheet } from '../../components/LanguageSheet';
 
 import {
   CATEGORIES,
@@ -43,8 +40,6 @@ export default function HomeScreen() {
   const [menuTab, setMenuTab] = useState<CategoryId | 'all'>('all');
   const [showCatsModal, setShowCatsModal] = useState(false);
   const [showPopularModal, setShowPopularModal] = useState(false);
-  const [showLangSheet, setShowLangSheet] = useState(false);
-
   const menuItems = useMemo(() => itemsByCategory(menuTab), [menuTab]);
 
   const openProduct = (item: MenuItem) => router.push(`/product/${item.id}`);
@@ -61,17 +56,9 @@ export default function HomeScreen() {
             <AppText style={[styles.locationText, { color: c.textDark }]}>{location}</AppText>
             <Icon name="material-symbols:keyboard-arrow-down-rounded" size={18} color={c.textBrown} />
           </View>
-        </TouchableOpacity>  
+        </TouchableOpacity>
 
         <View style={styles.headerRight}>
-          <TouchableOpacity
-            style={[styles.iconBtn, { backgroundColor: c.surface, borderColor: c.border }]}
-            activeOpacity={0.7}
-            onPress={() => setShowLangSheet(true)}
-          >
-            <Icon name="material-symbols:language-rounded" size={22} color={c.textDark} />
-          </TouchableOpacity>
-          <ThemeToggle />
           <TouchableOpacity
             style={[styles.iconBtn, { backgroundColor: c.surface, borderColor: c.border }]}
             activeOpacity={0.7}
@@ -152,9 +139,6 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
 
-      <ViewBasketBar onPress={() => router.push('/(tabs)/cart')} />
-
-      <LanguageSheet visible={showLangSheet} onClose={() => setShowLangSheet(false)} />
 
       {/* See All — Categories */}
       <SheetModal visible={showCatsModal} title={t('categories')} onClose={() => setShowCatsModal(false)}>

@@ -111,9 +111,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Optimistic local update (covers locally-picked avatar uri).
     setUser((u) => (u ? { ...u, ...patch } : u));
     // Persist the text fields the backend accepts.
-    const persistable: Partial<Pick<UserAccount, 'full_name' | 'email'>> = {};
+    const persistable: Partial<Pick<UserAccount, 'full_name' | 'email' | 'phone_number'>> = {};
     if (patch.full_name !== undefined) persistable.full_name = patch.full_name;
     if (patch.email !== undefined) persistable.email = patch.email;
+    if (patch.phone_number !== undefined) persistable.phone_number = patch.phone_number;
     if (Object.keys(persistable).length) {
       try {
         const updated = await updateProfileApi(persistable);

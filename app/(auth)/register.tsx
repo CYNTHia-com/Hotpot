@@ -6,6 +6,7 @@ import { spacing } from '../../theme';
 import { useColors } from '../../context/ThemeContext';
 import { useI18n } from '../../context/I18nContext';
 import { useAuth } from '../../context/AuthContext';
+import { homeRouteForRole } from '../../lib/roleRoutes';
 import { AppText } from '../../components/AppText';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
@@ -18,7 +19,7 @@ const RW_PHONE = /^(078|079|072|073)\d{7}$/;
 export default function Register() {
   const c = useColors();
   const { t } = useI18n();
-  const { register } = useAuth();
+  const { register, login } = useAuth();
   const router = useRouter();
 
   const [name, setName] = useState('');
@@ -43,7 +44,8 @@ export default function Register() {
         password,
         re_enter_password: confirm,
       });
-      router.push('/(auth)/verify');
+      const role = await login(phone.trim(), password);
+      router.replace(homeRouteForRole(role ?? 'CUSTOMER'));
     } catch (e: any) {
       setError(e?.message ?? 'Registration failed. Please try again.');
     } finally {

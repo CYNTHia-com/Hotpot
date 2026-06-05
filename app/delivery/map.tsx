@@ -1,19 +1,62 @@
-import React, { useState } from 'react';
-import { Image, ImageBackground, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Image, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { WebView } from 'react-native-webview';
+import * as Location from 'expo-location';
 import { fonts, radii, shadows, spacing } from '../../theme';
 import { useColors } from '../../context/ThemeContext';
 import { AppText } from '../../components/AppText';
 import { Icon } from '../../components/Icon';
 import { Wordmark } from '../../components/Wordmark';
-import { DELIVERY_MAP, DELIVERY_ORDERS, RIDER_AVATAR, type DeliveryOrder } from '../../data/staff';
+import { DELIVERY_ORDERS, RIDER_AVATAR, type DeliveryOrder } from '../../data/staff';
 
 export default function DeliveryMap() {
   const c = useColors();
   const router = useRouter();
   const [online, setOnline] = useState(true);
-  const [view, setView] = useState<'map' | 'coverage'>('map');
+  const [riderCoords, setRiderCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locationError, setLocationError] = useState(false);
+  const watchRef = useRef<Location.LocationSubscription | null>(null);
+
+  // Simulated customer location (slightly ahead of rider)
+  const customerCoords = riderCoords
+    ? { lat: riderCoords.lat + 0.008, lng: riderCoords.lng + 0.006 }
+    : null;
+
+  useEffect(() => {
+    (async () => {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') { setLocationError(true); return; }
+      watchRef.current = await Location.watchPositionAsync(
+        { accuracy: Location.Accuracy.High, timeInterval: 4000, distanceInterval: 5 },
+        (loc) => setRiderCoords({ lat: loc.coords.latitude, lng: loc.coords.longitude }),
+      );
+    })();
+    return () => { watchRef.current?.remove(); };
+  }, []);
+
+  const mapHtml = riderCoords && customerCoords ? `
+    <!DOCTYPE html><html><head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>*{margin:0;padding:0} html,body,#map{width:100%;height:100%;}</style>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    </head><body>
+    <div id="map"></div>
+    <script>
+      var map = L.map('map', { zoomControl: true }).setView([${riderCoords.lat}, ${riderCoords.lng}], 15);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{ attribution:'&copy; OpenStreetMap' }).addTo(map);
+      var riderIcon = L.divIcon({ html:'<div style="font-size:30px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.4))">\uD83D\uDEDB</div>', className:'', iconAnchor:[15,15] });
+      var customerIcon = L.divIcon({ html:'<div style="font-size:30px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.4))">\uD83D\uDCCD</div>', className:'', iconAnchor:[15,30] });
+      L.marker([${riderCoords.lat}, ${riderCoords.lng}], { icon: riderIcon }).addTo(map).bindPopup('<b>You (Rider)</b>').openPopup();
+      L.marker([${customerCoords.lat}, ${customerCoords.lng}], { icon: customerIcon }).addTo(map).bindPopup('<b>Customer Location</b>');
+      L.polyline([[${riderCoords.lat},${riderCoords.lng}],[${customerCoords.lat},${customerCoords.lng}]],
+        { color:'#E53935', dashArray:'8,10', weight:4 }).addTo(map);
+      map.fitBounds([[${riderCoords.lat},${riderCoords.lng}],[${customerCoords.lat},${customerCoords.lng}]], { padding:[40,40] });
+    </script>
+    </body></html>
+  ` : null;
 
   return (
     <SafeAreaView style={[styles.fill, { backgroundColor: c.bg }]} edges={['top']}>
@@ -43,35 +86,28 @@ export default function DeliveryMap() {
         </View>
       </TouchableOpacity>
 
-      {/* Map */}
+      {/* Live Map */}
       <View style={styles.mapWrap}>
-        <ImageBackground source={DELIVERY_MAP} style={styles.map} imageStyle={styles.mapImg} resizeMode="cover">
-          {/* Segmented control */}
-          <View style={[styles.segment, { backgroundColor: c.surface }]}>
-            {(['map', 'coverage'] as const).map((v) => {
-              const on = view === v;
-              return (
-                <TouchableOpacity key={v} onPress={() => setView(v)} style={[styles.segItem, on && { backgroundColor: c.textBrown }]} activeOpacity={0.85}>
-                  <AppText variant="caption" color={on ? '#FFFFFF' : c.textMuted}>{v === 'map' ? 'Delivery Map' : 'Store Coverage'}</AppText>
-                </TouchableOpacity>
-              );
-            })}
+        {locationError ? (
+          <View style={[styles.mapFallback, { backgroundColor: c.card }]}>
+            <Icon name="material-symbols:location-off-rounded" size={36} color={c.textMuted} />
+            <AppText variant="caption" color={c.textMuted}>Location permission denied</AppText>
           </View>
-
-          {/* Coverage radius overlay */}
-          {view === 'coverage' ? <View style={[styles.coverage, { borderColor: c.orange, backgroundColor: c.orange + '22' }]} /> : null}
-
-          {/* Store marker */}
-          <View style={[styles.storeMarker, { backgroundColor: c.red }]}>
-            <Icon name="mdi:silverware-fork-knife" size={16} color="#FFFFFF" />
+        ) : !riderCoords ? (
+          <View style={[styles.mapFallback, { backgroundColor: c.card }]}>
+            <Icon name="material-symbols:location-searching-rounded" size={36} color={c.red} />
+            <AppText variant="caption" color={c.textMuted}>Getting your location...</AppText>
           </View>
-
-          {/* Courier chip */}
+        ) : (
+          <WebView source={{ html: mapHtml! }} style={styles.map} scrollEnabled={false} javaScriptEnabled />
+        )}
+        {/* Courier chip overlay */}
+        {riderCoords ? (
           <View style={[styles.courierChip, shadows.card, { backgroundColor: c.surface }]}>
             <View style={[styles.courierDot, { backgroundColor: c.green }]} />
-            <AppText variant="caption" style={{ fontFamily: fonts.semibold }}>Marcus — 5 MINS AWAY</AppText>
+            <AppText variant="caption" style={{ fontFamily: fonts.semibold }}>You — Live tracking ON</AppText>
           </View>
-        </ImageBackground>
+        ) : null}
       </View>
 
       {/* Order cards */}
@@ -142,11 +178,7 @@ const styles = StyleSheet.create({
   onlineKnob: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#FFFFFF' },
   mapWrap: { flex: 1, margin: spacing.xl, borderRadius: radii.feature, overflow: 'hidden' },
   map: { flex: 1 },
-  mapImg: { borderRadius: radii.feature },
-  segment: { flexDirection: 'row', margin: spacing.md, borderRadius: radii.pill, padding: 4, gap: 4, alignSelf: 'flex-start' },
-  segItem: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.pill },
-  coverage: { position: 'absolute', alignSelf: 'center', top: '28%', width: 220, height: 220, borderRadius: 110, borderWidth: 2 },
-  storeMarker: { position: 'absolute', top: '40%', left: '46%', width: 34, height: 34, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
+  mapFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, borderRadius: radii.feature },
   courierChip: { position: 'absolute', bottom: spacing.lg, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.pill },
   courierDot: { width: 8, height: 8, borderRadius: 4 },
   assignedLabel: { paddingHorizontal: spacing.xl, marginBottom: spacing.sm },

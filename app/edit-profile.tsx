@@ -35,14 +35,25 @@ export default function EditProfile() {
     if (!res.canceled && res.assets[0]) setAvatarUri(res.assets[0].uri);
   };
 
-  const save = () => {
-    updateProfile({
-      full_name: name.trim(),
-      email: email.trim() || null,
-      phone_number: phone.trim(),
-      profile_image: avatarUri,
-    });
-    router.back();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      await updateProfile({
+        full_name: name.trim(),
+        email: email.trim() || null,
+        phone_number: phone.trim(),
+        profile_image: avatarUri,
+      });
+      router.back();
+    } catch (e: any) {
+      setError(e?.message ?? 'Failed to update profile. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const avatar = avatarUri ? { uri: avatarUri } : avatarSource(user);
@@ -71,7 +82,8 @@ export default function EditProfile() {
             </Field>
           </View>
 
-          <Button label={t('save')} onPress={save} style={{ marginTop: spacing.xl }} />
+          <Button label={t('save')} onPress={save} loading={loading} disabled={loading} style={{ marginTop: spacing.xl }} />
+          {error ? <AppText variant="caption" color={c.red} style={{ textAlign: 'center', marginTop: spacing.sm }}>{error}</AppText> : null}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

@@ -18,6 +18,7 @@ export function useGuardedCart() {
       return false;
     }
     add(item, qty);
+    router.push('/(tabs)/cart');
     return true;
   };
 

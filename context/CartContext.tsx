@@ -10,6 +10,7 @@ interface CartValue {
   lines: CartLine[];
   count: number; // total number of items (sum of qty)
   subtotal: number; // RWF
+  tax: number; // RWF
   deliveryFee: number; // RWF
   discount: number; // RWF (from applied promo)
   total: number; // RWF
@@ -22,8 +23,9 @@ interface CartValue {
   clear: () => void;
 }
 
-const DELIVERY_FEE = 1500; // flat mock delivery fee (RWF)
-const COUPONS: Record<string, number> = { HOTPOT10: 0.1, FREESHIP: 0 }; // code -> % off subtotal
+const DELIVERY_FEE = 1500;
+const TAX_RATE = 0.18; // 18% VAT
+const COUPONS: Record<string, number> = { HOTPOT10: 0.1, FREESHIP: 0 };
 
 const CartContext = createContext<CartValue | null>(null);
 
@@ -72,12 +74,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     const subtotal = lines.reduce((s, l) => s + l.item.price * l.qty, 0);
     const couponPct = appliedCoupon ? COUPONS[appliedCoupon] ?? 0 : 0;
     const discount = Math.round(subtotal * couponPct);
+    const tax = Math.round(subtotal * TAX_RATE);
     const deliveryFee = count > 0 && appliedCoupon !== 'FREESHIP' ? DELIVERY_FEE : 0;
-    const total = Math.max(0, subtotal - discount + deliveryFee);
+    const total = Math.max(0, subtotal + tax - discount + deliveryFee);
     return {
       lines,
       count,
       subtotal,
+      tax,
       deliveryFee,
       discount,
       total,

@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { ImageSourcePropType } from 'react-native';
 import { CartLine } from './CartContext';
 import { getItem } from '../data/menu';
+import { AppNotification } from '../data/notifications';
 
 export type OrderStatus = 'confirmed' | 'preparing' | 'picked_up' | 'delivered';
 export const STATUS_FLOW: OrderStatus[] = ['confirmed', 'preparing', 'picked_up', 'delivered'];
@@ -30,6 +31,11 @@ interface OrdersValue {
   orders: Order[];
   active: Order[];
   past: Order[];
+  notifications: AppNotification[];
+  unreadCount: number;
+  markAllRead: () => void;
+  markRead: (id: string) => void;
+  markDelivered: (id: string) => void;
   placeOrder: (lines: CartLine[], totals: { subtotal: number; deliveryFee: number; discount: number; total: number }, address: string) => string;
   getOrder: (id: string) => Order | undefined;
 }
@@ -54,13 +60,54 @@ function seedPastOrder(): Order {
   };
 }
 
+const STATUS_NOTIF: Record<OrderStatus, { title: string; body: (id: string) => string; type: AppNotification['type'] }> = {
+  confirmed:  { type: 'order',    title: 'Order confirmed',       body: (id) => `We received your order ${id}. The kitchen is on it!` },
+  preparing:  { type: 'order',    title: 'Kitchen is preparing',  body: (id) => `Order ${id} is being prepared by our kitchen.` },
+  picked_up:  { type: 'delivery', title: 'Rider picked up your order', body: (id) => `Order ${id} — your rider is on the way!` },
+  delivered:  { type: 'delivery', title: 'Order delivered! 🎉',   body: (id) => `Order ${id} has been delivered. Enjoy your meal!` },
+};
+
 const OrdersContext = createContext<OrdersValue | null>(null);
 
 let seq = 100232;
+let notifSeq = 10;
 
 export function OrdersProvider({ children }: { children: React.ReactNode }) {
   const [orders, setOrders] = useState<Order[]>([seedPastOrder()]);
-  const timers = useRef<Record<string, ReturnType<typeof setInterval>>>({});
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const timers = useRef<Record<string, ReturnType<typeof setInterval>>>({}); 
+  const prevStatusRef = useRef<Record<string, number>>({});
+
+  const addNotif = useCallback((status: OrderStatus, orderId: string) => {
+    const n = STATUS_NOTIF[status];
+    setNotifications((prev) => [{
+      id: `notif-${notifSeq++}`,
+      type: n.type,
+      title: n.title,
+      body: n.body(orderId),
+      time: 'Just now',
+      read: false,
+    }, ...prev]);
+  }, []);
+
+  const markAllRead = useCallback(() => setNotifications((prev) => prev.map((n) => ({ ...n, read: true }))), []);
+  const markRead = useCallback((id: string) => setNotifications((prev) => prev.map((n) => n.id === id ? { ...n, read: true } : n)), []);
+
+  const markDelivered = useCallback((id: string) => {
+    setOrders((prev) => prev.map((o) => o.id === id ? { ...o, statusIndex: STATUS_FLOW.length - 1 } : o));
+    if (timers.current[id]) { clearInterval(timers.current[id]); delete timers.current[id]; }
+  }, []);
+
+  // Fire notification whenever an order's statusIndex changes
+  useEffect(() => {
+    orders.forEach((o) => {
+      const prev = prevStatusRef.current[o.id] ?? -1;
+      if (o.statusIndex > prev) {
+        addNotif(STATUS_FLOW[o.statusIndex], o.id);
+        prevStatusRef.current[o.id] = o.statusIndex;
+      }
+    });
+  }, [orders, addNotif]);
 
   const placeOrder = useCallback<OrdersValue['placeOrder']>((lines, totals, address) => {
     const id = `HP-${seq++}`;
@@ -108,10 +155,15 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
       orders,
       active: orders.filter((o) => !isDelivered(o)),
       past: orders.filter(isDelivered),
+      notifications,
+      unreadCount: notifications.filter((n) => !n.read).length,
+      markAllRead,
+      markRead,
+      markDelivered,
       placeOrder,
       getOrder: (id: string) => orders.find((o) => o.id === id),
     };
-  }, [orders, placeOrder]);
+  }, [orders, placeOrder, notifications, markAllRead, markRead, markDelivered]);
 
   return <OrdersContext.Provider value={value}>{children}</OrdersContext.Provider>;
 }

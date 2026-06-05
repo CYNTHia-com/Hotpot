@@ -20,6 +20,6 @@ export function getProfileApi() {
 }
 
 /** PATCH /accounts/profile/ — update editable profile fields. */
-export function updateProfileApi(patch: Partial<Pick<UserAccount, 'full_name' | 'email'>>) {
+export function updateProfileApi(patch: Partial<Pick<UserAccount, 'full_name' | 'email' | 'phone_number'>>) {
   return apiRequest<UserAccount>('/accounts/profile/', { method: 'PATCH', auth: true, body: patch });
 }

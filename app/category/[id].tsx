@@ -7,7 +7,6 @@ import { useColors } from '../../context/ThemeContext';
 import { AppText } from '../../components/AppText';
 import { Icon } from '../../components/Icon';
 import { ProductCard } from '../../components/ProductCard';
-import { ViewBasketBar } from '../../components/ViewBasketBar';
 import { CATEGORIES, itemsByCategory, type CategoryId } from '../../data/menu';
 import { useGuardedCart } from '../../lib/useGuardedCart';
 
@@ -53,8 +52,6 @@ export default function CategoryListing() {
           <AppText variant="body" color={c.textMuted} style={styles.empty}>No items in this category yet.</AppText>
         }
       />
-
-      <ViewBasketBar onPress={() => router.push('/(tabs)/cart')} />
     </SafeAreaView>
   );
 }
@@ -63,6 +60,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
   back: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  list: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: 120 },
+  list: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: spacing.xl },
   empty: { textAlign: 'center', marginTop: spacing.xxxl },
 });

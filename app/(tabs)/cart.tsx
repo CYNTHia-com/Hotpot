@@ -18,7 +18,7 @@ export default function CartScreen() {
   const c = useColors();
   const { t } = useI18n();
   const router = useRouter();
-  const { lines, setQty, remove, subtotal, deliveryFee, discount, total, applyCoupon, appliedCoupon } = useCart();
+  const { lines, setQty, remove, subtotal, tax, deliveryFee, discount, total, applyCoupon, appliedCoupon } = useCart();
   const { location } = useLocation();
   const [code, setCode] = useState('');
   const [couponMsg, setCouponMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -109,6 +109,7 @@ export default function CartScreen() {
         {/* Summary */}
         <View style={[styles.summary, { backgroundColor: c.card }]}>
           <SummaryRow label={t('subtotal')} value={formatRWF(subtotal)} />
+          <SummaryRow label="Tax" value="18%" />
           {discount > 0 ? <SummaryRow label={t('discount')} value={`- ${formatRWF(discount)}`} accent /> : null}
           <SummaryRow label={t('delivery_fee')} value={deliveryFee === 0 ? t('free') : formatRWF(deliveryFee)} />
           <View style={[styles.divider, { backgroundColor: c.border }]} />

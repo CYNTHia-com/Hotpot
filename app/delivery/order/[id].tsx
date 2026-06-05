@@ -11,11 +11,14 @@ import { ScreenHeader } from '../../../components/ScreenHeader';
 import { ComingSoon } from '../../../components/ComingSoon';
 import { getDeliveryOrder, RIDER_AVATAR } from '../../../data/staff';
 
+import { useOrders } from '../../../context/OrdersContext';
+
 export default function DeliveryOrderDetail() {
   const c = useColors();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const order = getDeliveryOrder(String(id));
+  const { markDelivered } = useOrders();
 
   if (!order) return <ComingSoon title="Order" note="This order could not be found." showBack />;
 
@@ -73,7 +76,16 @@ export default function DeliveryOrderDetail() {
 
       <View style={[styles.footer, { backgroundColor: c.bg, borderTopColor: c.border }]}>
         <Button label="Navigate" variant="outline" icon="material-symbols:location-on-rounded" fullWidth={false} style={{ flex: 1 }} />
-        <Button label={order.status === 'ready' ? 'Picked Up' : 'Mark Delivered'} variant="solid" fullWidth={false} style={{ flex: 1 }} onPress={() => router.back()} />
+        <Button
+          label={order.status === 'ready' ? 'Picked Up' : 'Mark Delivered'}
+          variant="solid"
+          fullWidth={false}
+          style={{ flex: 1 }}
+          onPress={() => {
+            if (order.status !== 'ready') markDelivered(String(id));
+            router.back();
+          }}
+        />
       </View>
     </SafeAreaView>
   );

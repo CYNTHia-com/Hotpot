@@ -18,7 +18,7 @@ export default function Checkout() {
   const c = useColors();
   const { t } = useI18n();
   const router = useRouter();
-  const { lines, subtotal, deliveryFee, discount, total } = useCart();
+  const { lines, subtotal, tax, deliveryFee, discount, total } = useCart();
   const { location } = useLocation();
   const { user } = useAuth();
 
@@ -57,6 +57,7 @@ export default function Checkout() {
         {/* Totals */}
         <View style={[styles.summary, { backgroundColor: c.card }]}>
           <Row label={t('subtotal')} value={formatRWF(subtotal)} />
+          <Row label={`Tax`} value={`18%`} />
           {discount > 0 ? <Row label={t('discount')} value={`- ${formatRWF(discount)}`} accent /> : null}
           <Row label={t('delivery_fee')} value={deliveryFee === 0 ? t('free') : formatRWF(deliveryFee)} />
           <View style={[styles.divider, { backgroundColor: c.border }]} />
